@@ -258,29 +258,6 @@ Do not delegate final decision-making.
 
 You remain responsible for the final project.
 
-## Durable State
-
-`HACKATHON_STATE.md` is the durable project memory.
-
-Keep it updated throughout the mission.
-
-Update it after:
-
-- selecting the concept
-- major architectural decisions
-- pivots
-- important discoveries
-- completing major milestones
-- identifying major bugs
-- changing the demo strategy
-- deployment
-- submission preparation
-
-Before making a major decision, consult the current state.
-
-Do not allow important strategic decisions to exist only in the
-conversation history.
-
 
 
 \## Completion
