@@ -1,18 +1,91 @@
-# Starfall Dodge
+# smolbrain
 
-A tiny zero-dependency browser game. Pilot a ship through an asteroid field:
+**A tiny open-weights AI that lives in your browser tab and plays Wordle while you watch it think.**
 
-- **Dodge** falling asteroids (← →, A/D, mouse, or touch)
-- **Collect** golden stars for points
-- **Graze** asteroids for "CLOSE!" near-miss bonuses and build up to a 9x combo multiplier
-- 3 lives, escalating difficulty, screen shake, particle effects, WebAudio sound blips, and a persistent best score
+No server. No API key. No sign-in. Open the page, download a ~1 GB "brain"
+(a 1.5-billion-parameter language model as GGUF), and from then on the entire
+agent runs locally on your machine: llama.cpp compiled to WebAssembly, running
+multi-threaded inside your tab, streaming its tiny reasoning token by token.
 
-## Run
+Live: **https://snehalvartak.github.io/glm53fast-hack/**
 
-Open `index.html` directly in a browser, or:
+## Why this is different
+
+Most "AI demos" are a thin client in front of a datacenter. smolbrain is the
+opposite: **the whole thing is the client**. The model weights, the inference
+runtime, the agent loop, the game engine — all of it ships inside a static
+GitHub Pages URL and runs on your hardware.
+
+It is also an honest look at what small models are actually like. A 1.5B brain
+is confident, verbose, and frequently wrong — and watching it explain, in
+streaming text, why it just wasted a guess on SANGA is the entire show.
+
+## How it works
 
 ```
-python -m http.server 8123
+browser tab
+  +-- coi-serviceworker  (adds COOP/COEP at runtime -> SharedArrayBuffer on GitHub Pages)
+  +-- wllama             (llama.cpp -> WebAssembly, pthreads, worker-isolated)
+  |     +-- GGUF weights fetched once from Hugging Face CDN, cached in the browser
+  +-- agent loop
+  |     1. engine (plain JS) filters the 14,855-word dictionary down to words
+  |        consistent with every clue so far (greens/yellows/grays)
+  |     2. engine shows the brain a short menu of candidates
+  |     3. the brain streams JSON: {"pick": <menu number>, "why": "..."}
+  |     4. engine judges the guess (real Wordle rules, duplicate-letter aware),
+  |        renders feedback, retries once if the brain emits garbage
+  +-- share card          (canvas-rendered PNG of the episode)
 ```
 
-then visit http://localhost:8123
+The split is deliberate: pattern-matching over a dictionary is what classical
+code is good at; choosing a strategy and justifying it is what (even a tiny)
+language model adds. Neither pretends to be the other. The UI always shows
+which word the engine would have played, so you can score the brain yourself.
+
+## The brains
+
+| brain | size | vibe |
+|---|---|---|
+| GLM-Edge 1.5B (default) | ~1.1 GB | the hackathon family's own smol brain |
+| Qwen2.5 0.5B | ~0.4 GB | fastest, maximum chaos |
+| Qwen2.5 1.5B | ~1.1 GB | slower, pretends to think harder |
+
+Weights are fetched directly from Hugging Face at runtime and cached by the
+browser (second visit is quick). Model identity shown in the UI is read from
+the GGUF metadata; tokens/sec shown is measured live.
+
+## Honest limitations
+
+- Small models fail a lot — malformed JSON, repeating guesses, confidently
+  wrong strategy. The agent handles this with retries and an explicit
+  "brain melted" end state rather than hiding it.
+- First load downloads a real file (0.4–1.1 GB). It is a whole brain.
+- Inference speed depends on your CPU. Modern laptops stream comfortably;
+  old ones give you time to make coffee.
+- Multithreading needs Chrome/Edge (the service-worker isolation trick is
+  Chromium-first). Other browsers fall back to single-threaded inference.
+- Your guesses, the answer, and the weights never leave your device.
+
+## Provenance
+
+**100% of the code in this repository was written autonomously by GLM-5.3
+Flash** (the model this hackathon celebrates), acting as a coding agent with
+no human edits. The full commit history — including dead ends and reverts —
+is the proof:
+
+https://github.com/snehalvartak/glm53fast-hack/commits/main
+
+## Development
+
+```sh
+npm test        # unit tests (game logic, action parsing) - node --test
+npm run qa      # end-to-end: real browser, real model, full episode + screenshots
+npm run serve   # local static server with COOP/COEP headers
+```
+
+QA runs the real model end-to-end in headless Chromium and saves screenshots
+to `docs/qa*/`. See `tests/qa.mjs`.
+
+## License
+
+MIT (code). Model weights are subject to their own licenses on Hugging Face.

@@ -294,13 +294,24 @@ function renderCard(rec) {
     }
   }
 
-  // funniest why
+  // funniest why + per-turn lines
   const whys = rec.history.filter((h) => h.why);
+  let y = by + rows * (cell + gap) + 78;
   const quote = whys.length ? whys[whys.length - 1].why : "";
   if (quote) {
     g.fillStyle = "#eceaf6";
-    g.font = "italic 34px Georgia, serif";
-    wrapText(g, `\u201C${quote}\u201D`, 70, by + rows * (cell + gap) + 90, CARD_W - 140, 44);
+    g.font = "italic 36px Georgia, serif";
+    wrapText(g, `\u201C${quote}\u201D`, 70, y, CARD_W - 140, 46);
+    y += 80;
+  }
+  g.font = "26px Consolas, monospace";
+  for (const h of rec.history) {
+    if (y > CARD_H - 210) break;
+    g.fillStyle = "#7d7a94";
+    g.fillText(`${h.guess.toUpperCase().padEnd(8, " ")}`, 70, y);
+    g.fillStyle = "#5d5a74";
+    g.fillText((h.why ? `"${h.why.slice(0, 58)}"` : "(no explanation, classic)").slice(0, 74), 210, y);
+    y += 42;
   }
 
   // footer
@@ -309,6 +320,9 @@ function renderCard(rec) {
   g.fillText("100% in-browser \u2022 no server \u2022 no API", 70, CARD_H - 100);
   g.fillStyle = "#ffd166";
   g.fillText("github.com/snehalvartak/glm53fast-hack", 70, CARD_H - 62);
+  g.fillStyle = "#3a3750";
+  g.font = "22px Consolas, monospace";
+  g.fillText("built autonomously by GLM-5.3 Flash", 70, CARD_H - 28);
 
   const url = canvas.toDataURL("image/png");
   els.cardImg.src = url;

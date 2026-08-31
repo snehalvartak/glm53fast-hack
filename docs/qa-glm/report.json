@@ -1,0 +1,10 @@
+{
+  "brain": "glm15",
+  "answer": "crane",
+  "base": "https://snehalvartak.github.io/glm53fast-hack/?qa=1",
+  "episode": null,
+  "ok": false,
+  "logs": [
+    "[pageerror] Cannot read properties of undefined (reading 'label')"
+  ]
+}
