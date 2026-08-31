@@ -8,6 +8,11 @@ if (!self.crossOriginIsolated && typeof self.clients !== "undefined" && typeof s
   self.addEventListener("fetch", (event) => {
     const r = event.request;
     if (r.cache === "only-if-cached" && r.mode !== "same-origin") return;
+    // only intercept navigations (to add COOP/COEP to the document);
+    // everything else must bypass the SW - streaming 1 GB model files
+    // through respondWith stalls in Chromium
+    const url = new URL(r.url);
+    if (r.mode !== "navigate" || url.origin !== self.location.origin) return;
     event.respondWith(
       (async () => {
         try {

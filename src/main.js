@@ -59,10 +59,10 @@ els.btnWake.onclick = async () => {
   const brain = BRAINS.find((b) => b.id === selectedBrain);
   els.dlLabel.textContent = `fetching ${brain.label} (${(brain.size / 1e9).toFixed(1)} GB, one time only)`;
   try {
-    const loaded = await loadBrain(selectedBrain, ({ pct }) => {
-      els.dlBarInner.style.width = (pct * 100).toFixed(1) + "%";
-      els.dlLabel.textContent = `${brain.label}: ${(pct * 100).toFixed(0)}%`;
-    });
+  const loaded = await loadBrain(selectedBrain, ({ pct, loaded: lb, total }) => {
+    els.dlBarInner.style.width = (pct * 100).toFixed(1) + "%";
+    els.dlLabel.textContent = `${brain.label}: ${(pct * 100).toFixed(0)}% (${(lb / 1e6).toFixed(0)} / ${(total / 1e6).toFixed(0)} MB)`;
+  });
     // warm-up probe (small generation) so first real turn isn't slow
     setStatus("waking brain", "busy");
     els.dlLabel.textContent = "compiling wasm + warming up (cached after this)";
