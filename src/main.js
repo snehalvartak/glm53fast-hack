@@ -12,6 +12,7 @@ const els = {
   who: $("who"), speed: $("speed"), turns: $("turns"),
   live: $("live"), liveLbl: $("live-lbl"), liveText: $("live-text"),
   btnNew: $("btn-new"), btnSwitch: $("btn-switch"), btnStop: $("btn-stop"),
+  btnPeek: $("btn-peek"), peek: $("peek"),
   overlay: $("overlay"), resultH: $("result-h"), resultP: $("result-p"),
   btnShare: $("btn-share"), btnAgain: $("btn-again"),
   cardHolder: $("card-holder"), cardImg: $("card-img"), cardClose: $("card-close"),
@@ -22,6 +23,7 @@ let selectedBrain = localStorage.getItem("smolbrain.pick") || BRAINS[0].id;
 let episode = null;
 let abortCtl = null;
 let forcedAnswer = null;
+let currentAnswer = null;
 let liveTokens = 0;
 let liveT0 = 0;
 
@@ -144,6 +146,8 @@ async function startGame() {
   setStatus("thinking", "busy");
 
   const answer = forcedAnswer || ANSWERS[Math.floor(Math.random() * ANSWERS.length)];
+  currentAnswer = answer;
+  els.peek.style.display = "none";
   abortCtl = new AbortController();
 
   await runEpisode({
@@ -234,6 +238,10 @@ els.btnSwitch.onclick = () => {
   setStatus("idle", "");
 };
 els.btnStop.onclick = () => { if (abortCtl) abortCtl.abort(); };
+els.btnPeek.onclick = () => {
+  els.peek.style.display = "block";
+  els.peek.textContent = "the word is: " + (currentAnswer || "(revealed at the end)");
+};
 els.cardClose.onclick = () => els.cardHolder.classList.remove("open");
 
 function escapeHtml(s) {

@@ -47,12 +47,13 @@ which word the engine would have played, so you can score the brain yourself.
 | brain | size | vibe |
 |---|---|---|
 | Qwen2.5 0.5B (default) | ~0.4 GB | fastest download, maximum chaos |
-| GLM-Edge 1.5B | ~1.1 GB | the hackathon family's own smol brain |
 | Qwen2.5 1.5B | ~1.1 GB | slower, pretends to think harder |
 
 Weights are fetched directly from Hugging Face at runtime and cached by the
 browser (second visit is quick). Model identity shown in the UI is read from
-the GGUF metadata; tokens/sec shown is measured live.
+the GGUF metadata; tokens/sec shown is measured live. The answer word stays
+hidden during play (there's a spoiler "peek" button if you want to verify the
+tiles yourself) and is always revealed when the episode ends.
 
 ## Honest limitations
 

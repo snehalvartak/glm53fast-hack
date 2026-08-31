@@ -10,14 +10,6 @@ export const BRAINS = [
     temp: 0.6,
   },
   {
-    id: "glm-edge",
-    label: "GLM-Edge 1.5B",
-    blurb: "the hackathon family's own smol brain",
-    url: "https://huggingface.co/mradermacher/glm-edge-1.5b-chat-GGUF/resolve/main/glm-edge-1.5b-chat.Q4_K_M.gguf",
-    size: 1_100_000_000,
-    temp: 0.7,
-  },
-  {
     id: "qwen15",
     label: "Qwen2.5 1.5B",
     blurb: "slower, pretends to think harder",

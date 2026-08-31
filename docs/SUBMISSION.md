@@ -28,6 +28,8 @@ agent fully on-device:
 - malformed output triggers a corrective retry loop - or an honest
   "brain melted" end state
 - episodes render into a shareable PNG card with the brain's best quote
+- the answer stays hidden during play (spoiler "peek" button for skeptics)
+  and is always revealed at the end
 
 Engineering notes:
 - multi-threaded wasm inference via SharedArrayBuffer; GitHub Pages cannot
@@ -55,3 +57,5 @@ of the site itself, with commit history as proof.
 - Multithreading is Chromium-first; other browsers fall back to single thread.
 - The authoring machine was battery-throttled (~0.2-0.5 tok/s); modern laptops
   run several times faster.
+- A GLM-Edge 1.5B brain was tested and dropped: unreliable first-load in
+  real-world tests. Qwen2.5 brains (Apache-2.0) proved solid end-to-end.

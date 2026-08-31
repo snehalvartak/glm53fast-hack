@@ -33,8 +33,8 @@ https://snehalvartak.github.io/glm53fast-hack/
    GLM-5.3 Flash (the model this hackathon celebrates). zero human edits.
    the commit history is the proof:
    https://github.com/snehalvartak/glm53fast-hack/commits/main
-4. pick your brain: qwen 0.5b (chaos), glm-edge 1.5b (the family cousin),
-   qwen 1.5b (overthinker). downloads once, cached, works offline after
+4. pick your brain: qwen 0.5b (chaos) or qwen 1.5b (overthinker).
+   downloads once, cached, works offline after
 
 ## Hashtags
 
