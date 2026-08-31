@@ -1,7 +1,8 @@
 // Assemble docs/qa*/frame-*.png into a compact demo GIF.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { GIFEncoder, quantize, applyPalette } from "gifenc";
+import gifencPkg from "gifenc";
+const { GIFEncoder, quantize, applyPalette } = gifencPkg;
 import { PNG } from "pngjs";
 
 const dir = process.argv[2] || "docs/qa-glm";

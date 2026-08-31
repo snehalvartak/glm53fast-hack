@@ -249,7 +249,7 @@ function renderCard(rec) {
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W; canvas.height = CARD_H;
   const g = canvas.getContext("2d");
-  const brain = getLoadedBrain();
+  const brain = getLoadedBrain() || { realName: "Qwen2.5 0.5B", label: "Qwen2.5 0.5B" };
 
   // bg
   const grad = g.createLinearGradient(0, 0, 0, CARD_H);
@@ -383,5 +383,6 @@ if (new URLSearchParams(location.search).has("qa")) {
     start: startGame,
     state: () => ({ episode, brain: getLoadedBrain() ? getLoadedBrain().id : null }),
     setAnswer: (w) => { forcedAnswer = w; },
+    renderCard: (rec) => renderCard(rec),
   };
 }

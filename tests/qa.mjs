@@ -43,7 +43,10 @@ for (let i = 0; i < 1200; i++) {
     status: document.getElementById("status-text").textContent,
     ep: !!window.__qa.state().episode,
   }));
-  if (st.status === "ready" || st.ep) { log(`brain ready (status=${st.status})`); break; }
+  if (st.status === "ready" || st.ep || ["thinking", "failed", "solved", "melted"].includes(st.status)) {
+    log(`brain ready (status=${st.status})`);
+    break;
+  }
   if (st.status === "error") { log("FATAL: brain load error"); break; }
   if (i % 30 === 29) log(`still loading... status="${st.status}"`);
 }
