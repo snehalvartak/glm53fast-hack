@@ -28,5 +28,15 @@ export function serve(port = 8123) {
       res.writeHead(404); res.end("nf");
     }
   });
-  return new Promise((r) => server.listen(port, "127.0.0.1", () => r(server)));
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => resolve(server));
+  });
+}
+
+export async function serveAny(basePort = 8123, tries = 10) {
+  for (let p = basePort; p < basePort + tries; p++) {
+    try { return { server: await serve(p), port: p }; } catch {}
+  }
+  throw new Error("no free port");
 }

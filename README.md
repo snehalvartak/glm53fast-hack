@@ -2,8 +2,8 @@
 
 **A tiny open-weights AI that lives in your browser tab and plays Wordle while you watch it think.**
 
-No server. No API key. No sign-in. Open the page, download a ~1 GB "brain"
-(a 1.5-billion-parameter language model as GGUF), and from then on the entire
+No server. No API key. No sign-in. Open the page, download a ~400 MB "brain"
+(a 0.5-billion-parameter language model as GGUF), and from then on the entire
 agent runs locally on your machine: llama.cpp compiled to WebAssembly, running
 multi-threaded inside your tab, streaming its tiny reasoning token by token.
 
@@ -46,8 +46,8 @@ which word the engine would have played, so you can score the brain yourself.
 
 | brain | size | vibe |
 |---|---|---|
-| GLM-Edge 1.5B (default) | ~1.1 GB | the hackathon family's own smol brain |
-| Qwen2.5 0.5B | ~0.4 GB | fastest, maximum chaos |
+| Qwen2.5 0.5B (default) | ~0.4 GB | fastest download, maximum chaos |
+| GLM-Edge 1.5B | ~1.1 GB | the hackathon family's own smol brain |
 | Qwen2.5 1.5B | ~1.1 GB | slower, pretends to think harder |
 
 Weights are fetched directly from Hugging Face at runtime and cached by the

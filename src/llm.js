@@ -2,20 +2,20 @@ import { Wllama } from "../vendor/wllama/index.js";
 
 export const BRAINS = [
   {
-    id: "glm-edge",
-    label: "GLM-Edge 1.5B",
-    blurb: "the hackathon family's own smol brain",
-    url: "https://huggingface.co/mradermacher/glm-edge-1.5b-chat-GGUF/resolve/main/glm-edge-1.5b-chat.Q4_K_M.gguf",
-    size: 1_100_000_000,
-    temp: 0.7,
-  },
-  {
     id: "qwen05",
     label: "Qwen2.5 0.5B",
     blurb: "smallest & fastest, maximum chaos",
     url: "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
     size: 400_000_000,
     temp: 0.6,
+  },
+  {
+    id: "glm-edge",
+    label: "GLM-Edge 1.5B",
+    blurb: "the hackathon family's own smol brain",
+    url: "https://huggingface.co/mradermacher/glm-edge-1.5b-chat-GGUF/resolve/main/glm-edge-1.5b-chat.Q4_K_M.gguf",
+    size: 1_100_000_000,
+    temp: 0.7,
   },
   {
     id: "qwen15",
@@ -51,8 +51,8 @@ export async function loadBrain(brainId, onProgress) {
     wllama = new Wllama({ default: new URL("vendor/wllama/wasm/wllama.wasm", location.href).href });
   }
   await wllama.loadModelFromUrl(brain.url, {
-    n_ctx: 4096,
-    n_threads: Math.max(2, Math.floor((navigator.hardwareConcurrency || 4) / 2) * 2 - 2),
+    n_ctx: 2048,
+    n_threads: Math.max(2, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2))),
     progressCallback: ({ loaded, total }) => {
       if (onProgress && total) onProgress({ pct: loaded / total, loaded, total });
     },

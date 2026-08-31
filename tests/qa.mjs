@@ -1,15 +1,15 @@
-import { serve } from "./spike/server.mjs";
+import { serveAny } from "./spike/server.mjs";
 import puppeteer from "puppeteer";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const brain = process.argv[2] || "qwen05";
 const answer = process.argv[3] || "crane";
-const base = process.argv[4] || "http://127.0.0.1:8123/index.html?qa=1";
+const base = process.argv[4] || null;
 const dir = process.env.QA_DIR || "docs/qa";
 mkdirSync(dir, { recursive: true });
 const shot = (n) => `${dir}/${n}.png`;
 
-const server = await serve(8123);
+const { server, port } = await serveAny(8123);
 const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--unlimited-storage"] });
 const page = await browser.newPage();
 const logs = [];
@@ -20,7 +20,7 @@ await page.setViewport({ width: 1280, height: 900 });
 const t0 = Date.now();
 const log = (m) => console.log(`[+${((Date.now() - t0) / 1000).toFixed(0)}s] ${m}`);
 
-await page.goto(base, { timeout: 60000 });
+await page.goto(base || `http://127.0.0.1:${port}/index.html?qa=1`, { timeout: 60000 });
 
 // wait for coi-serviceworker reload dance + module load
 for (let i = 0; i < 60; i++) {
@@ -78,7 +78,7 @@ try {
   log("card rendered");
 } catch (e) { log("card render failed: " + e.message); }
 
-const report = { brain, answer, base, episode, ok: !!episode, logs: logs.slice(-80) };
+const report = { brain, answer, base: base || `http://127.0.0.1:${port}`, episode, ok: !!episode, logs: logs.slice(-80) };
 writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 2));
 if (episode) {
   log(`episode done: win=${episode.win} turns=${episode.turns} tokens=${episode.stats.tokens} tokps=${episode.stats.tokps.toFixed(2)} retries=${episode.stats.retries}`);
