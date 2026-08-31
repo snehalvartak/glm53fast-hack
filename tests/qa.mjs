@@ -49,17 +49,23 @@ for (let i = 0; i < 1200; i++) {
 }
 await page.screenshot({ path: shot("02-game") });
 
-// wait for episode end
+// wait for episode end, capturing a frame per turn for the demo GIF
 let episode = null;
+let lastTiles = -1, frameN = 0;
 for (let i = 0; i < 1800; i++) {
   await new Promise((r) => setTimeout(r, 1000));
   const st = await page.evaluate(() => ({
     ep: window.__qa.state().episode,
     status: document.getElementById("status-text").textContent,
-    rows: document.querySelectorAll("#board .tile:not(:empty)").length,
+    tiles: document.querySelectorAll("#board .tile:not(:empty)").length,
   }));
+  if (st.tiles !== lastTiles && st.tiles > 0) {
+    lastTiles = st.tiles;
+    await page.screenshot({ path: shot(`frame-${String(++frameN).padStart(2, "0")}`) });
+    log(`frame ${frameN} (tiles=${st.tiles})`);
+  }
   if (st.ep) { episode = st.ep; break; }
-  if (i % 20 === 19) log(`running... status=${st.status} tiles=${st.rows}`);
+  if (i % 20 === 19) log(`running... status=${st.status} tiles=${st.tiles}`);
 }
 
 await page.screenshot({ path: shot("03-end") });

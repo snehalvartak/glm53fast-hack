@@ -24,6 +24,8 @@
     "puppeteer": "^25.9.0"
   },
   "dependencies": {
-    "@wllama/wllama": "^3.6.1"
+    "@wllama/wllama": "^3.6.1",
+    "gifenc": "^1.0.3",
+    "pngjs": "^7.0.0"
   }
 }
