@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>smolbrain — a tiny AI that lives in your tab</title>
+<meta name="description" content="Download a tiny open-weights language model into your browser tab and watch it think, live, while it plays Wordle. No server, no API key, 100% local inference (wasm llama.cpp). Built autonomously by GLM-5.3 Flash.">
+<meta property="og:title" content="smolbrain — a tiny AI that lives in your tab">
+<meta property="og:description" content="A 1.5-billion-parameter brain, downloaded straight into your browser, playing Wordle while you watch it think. No server. No API. 100% in-tab inference.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a10'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23ffd166' font-family='monospace'%3E:3%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0a0a10; --bg2: #12121c; --panel: #161622; --line: #262638;
+    --ink: #eceaf6; --dim: #9b98b0; --faint: #5d5a74;
+    --green: #3fd68f; --yellow: #ffd166; --gray: #3a3a4e;
+    --accent: #ff8fab; --accent2: #ffd166; --mono: "Cascadia Code", "Fira Code", ui-monospace, Consolas, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(1200px 600px at 70% -10%, #1b1533 0%, var(--bg) 55%);
+    color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex; align-items: baseline; gap: 0.9rem; padding: 1.1rem 1.4rem 0.4rem;
+    max-width: 1080px; margin: 0 auto; flex-wrap: wrap;
+  }
+  .wordmark { font-family: var(--mono); font-weight: 800; font-size: 1.5rem; letter-spacing: -0.03em; }
+  .wordmark .smol { color: var(--accent); }
+  .tag { color: var(--dim); font-size: 0.85rem; }
+  #status {
+    margin-left: auto; font-family: var(--mono); font-size: 0.72rem; color: var(--faint);
+    border: 1px solid var(--line); border-radius: 999px; padding: 0.3rem 0.8rem; background: var(--bg2);
+    display: flex; align-items: center; gap: 0.45rem; white-space: nowrap;
+  }
+  #status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  #status.busy .dot { background: var(--accent2); animation: pulse 1s infinite; }
+  #status.ready .dot { background: var(--green); }
+  @keyframes pulse { 50% { opacity: 0.3; } }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 1rem 1.4rem 3rem; }
+  .note { color: var(--faint); font-size: 0.75rem; line-height: 1.55; margin-top: 0.6rem; }
+  a { color: var(--accent2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); padding: 0.7rem 1.2rem; font-weight: 600;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  button:hover { border-color: #4a4a6a; transform: translateY(-1px); }
+  button.primary {
+    background: linear-gradient(180deg, #ff8fab 0%, #ff6f91 100%);
+    border: none; color: #2a0a14; font-weight: 800; box-shadow: 0 6px 24px rgba(255,111,145,0.25);
+  }
+  button.ghost { background: transparent; color: var(--dim); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  /* setup */
+  #setup { margin-top: 2.2rem; }
+  #setup h1 { font-size: clamp(1.5rem, 4.5vw, 2.3rem); font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+  #setup h1 em { color: var(--accent2); font-style: normal; }
+  #setup p.sub { color: var(--dim); margin: 0.7rem 0 1.6rem; max-width: 44rem; line-height: 1.6; font-size: 0.95rem; }
+  .brains { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
+  .brain {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1.1rem 1.2rem;
+    cursor: pointer; position: relative; transition: border-color 0.15s;
+  }
+  .brain:hover { border-color: #4a4a6a; }
+  .brain.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .brain .name { font-weight: 800; font-family: var(--mono); font-size: 1.02rem; }
+  .brain .blurb { color: var(--dim); font-size: 0.8rem; margin: 0.35rem 0 0.8rem; min-height: 2.2em; }
+  .brain .meta { display: flex; justify-content: space-between; color: var(--faint); font-size: 0.72rem; font-family: var(--mono); }
+  .brain .pick { position: absolute; top: 1rem; right: 1rem; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--faint); }
+  .brain.selected .pick { border-color: var(--accent); background: var(--accent); }
+  #download-zone { margin-top: 1.6rem; display: flex; flex-direction: column; gap: 0.7rem; align-items: flex-start; }
+  #dl-bar { width: 100%; max-width: 30rem; height: 10px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line); overflow: hidden; display: none; }
+  #dl-bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.2s; }
+  #dl-label { font-family: var(--mono); font-size: 0.75rem; color: var(--dim); display: none; }
+
+  /* game */
+  #game { display: none; grid-template-columns: 300px 1fr; gap: 1.4rem; margin-top: 1.4rem; align-items: start; }
+  @media (max-width: 760px) { #game { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  #board-panel { padding: 1.2rem; display: flex; flex-direction: column; gap: 1rem; align-items: center; }
+  #board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; }
+  .row { display: grid; grid-template-columns: repeat(5, 46px); gap: 6px; }
+  .tile {
+    width: 46px; height: 46px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 1.25rem; font-weight: 800; text-transform: uppercase;
+    border: 1.5px solid var(--line); background: var(--bg2); color: var(--ink);
+    animation: pop 0.25s ease;
+  }
+  .tile.correct { background: var(--green); border-color: var(--green); color: #06281a; }
+  .tile.present { background: var(--yellow); border-color: var(--yellow); color: #332600; }
+  .tile.absent { background: var(--gray); border-color: var(--gray); color: #b8b8cc; }
+  @keyframes pop { 0% { transform: scale(0.8); } 70% { transform: scale(1.06); } 100% { transform: none; } }
+  #verdict { min-height: 1.4em; font-family: var(--mono); font-size: 0.85rem; color: var(--dim); text-align: center; }
+  #verdict .win { color: var(--green); } #verdict .lose { color: var(--accent); }
+
+  #stream-panel { padding: 1rem 1.2rem 0.8rem; display: flex; flex-direction: column; min-height: 420px; }
+  #stream-head { display: flex; align-items: center; gap: 0.7rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--line); }
+  #stream-head .who { font-family: var(--mono); font-weight: 700; font-size: 0.9rem; }
+  #stream-head .speed { margin-left: auto; font-family: var(--mono); font-size: 0.72rem; color: var(--faint); }
+  #turns { flex: 1; overflow-y: auto; max-height: 52vh; padding: 0.9rem 0.2rem 0.5rem; display: flex; flex-direction: column; gap: 0.9rem; }
+  .turn { border-left: 2px solid var(--line); padding-left: 0.85rem; }
+  .turn .t-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+  .turn .t-n { font-family: var(--mono); font-size: 0.7rem; color: var(--faint); }
+  .turn .why { color: var(--dim); font-size: 0.86rem; line-height: 1.5; }
+  .turn .raw { font-family: var(--mono); font-size: 0.72rem; color: var(--faint); margin-top: 0.25rem; word-break: break-all; }
+  .turn .retry-badge { font-size: 0.62rem; font-family: var(--mono); color: #ff9d9d; border: 1px solid #552; background: #2a1a1a; padding: 1px 6px; border-radius: 6px; }
+  #live { border-left: 2px solid var(--accent2); padding-left: 0.85rem; display: none; }
+  #live .lbl { font-family: var(--mono); font-size: 0.68rem; color: var(--accent2); margin-bottom: 0.3rem; }
+  #live-text { font-family: var(--mono); font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; color: var(--ink); line-height: 1.5; }
+  #live-text .cursor { display: inline-block; width: 7px; height: 1em; background: var(--accent2); vertical-align: text-bottom; animation: blink 0.9s infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #game-actions { display: flex; gap: 0.7rem; margin-top: 1.1rem; flex-wrap: wrap; }
+
+  /* result modal */
+  #overlay {
+    position: fixed; inset: 0; background: rgba(5,5,10,0.75); z-index: 40; display: none;
+    align-items: center; justify-content: center; padding: 1.2rem; backdrop-filter: blur(6px);
+  }
+  #overlay.open { display: flex; }
+  #result {
+    background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 1.8rem;
+    max-width: 480px; width: 100%; text-align: center;
+  }
+  #result h2 { font-size: 1.5rem; margin-bottom: 0.4rem; }
+  #result h2.win { color: var(--green); } #result h2.lose { color: var(--accent); }
+  #result p { color: var(--dim); font-size: 0.9rem; line-height: 1.55; margin-bottom: 1.2rem; }
+  #result .btns { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; }
+
+  #card-holder { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(5,5,10,0.85); padding: 1rem; }
+  #card-holder.open { display: flex; }
+  #card-holder img { max-width: min(92vw, 480px); max-height: 86vh; border-radius: 12px; border: 1px solid var(--line); }
+  #card-close { position: absolute; top: 1rem; right: 1rem; }
+
+  footer { max-width: 1080px; margin: 0 auto; padding: 0 1.4rem 2.5rem; color: var(--faint); font-size: 0.75rem; line-height: 1.6; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--line); border-radius: 999px;
+    padding: 0.25rem 0.7rem; background: var(--bg2); font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+  }
+  .badge .spark { color: var(--accent2); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wordmark"><span class="smol">smol</span>brain</div>
+  <div class="tag">a tiny AI that lives in this tab</div>
+  <div id="status"><span class="dot"></span><span id="status-text">idle</span></div>
+</header>
+
+<main>
+  <section id="setup">
+    <h1>Download a <em>1.5-billion-parameter brain</em> into your browser.<br>Then watch it play Wordle. Live.</h1>
+    <p class="sub">No server. No API key. No sign-in. The model (GGUF, llama.cpp compiled to WebAssembly)
+    runs entirely on your machine &mdash; it even keeps working offline once cached.
+    Pick a brain, give it a minute to download, then enjoy the tiny thoughts.</p>
+    <div class="brains" id="brain-list"></div>
+    <div id="download-zone">
+      <button class="primary" id="btn-wake">Wake up the brain</button>
+      <div id="dl-bar"><div></div></div>
+      <div id="dl-label"></div>
+      <p class="note">Downloaded once, stored in your browser's cache. Nothing is ever uploaded:
+      your guesses, the word, and the model all stay on your device. First run on slow
+      connections takes a while &mdash; it's a whole brain, after all.</p>
+    </div>
+  </section>
+
+  <section id="game">
+    <div class="panel" id="board-panel">
+      <div id="board"></div>
+      <div id="verdict"></div>
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap; justify-content:center">
+        <button class="ghost" id="btn-new">New word</button>
+        <button class="ghost" id="btn-switch">Swap brain</button>
+      </div>
+    </div>
+    <div class="panel" id="stream-panel">
+      <div id="stream-head">
+        <span class="who" id="who">brain</span>
+        <span class="speed" id="speed"></span>
+      </div>
+      <div id="turns"></div>
+      <div id="live">
+        <div class="lbl" id="live-lbl">thinking&hellip;</div>
+        <div id="live-text"><span class="cursor"></span></div>
+      </div>
+      <div id="game-actions">
+        <button class="ghost" id="btn-stop">Stop</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="overlay">
+    <div id="result">
+      <h2 id="result-h"></h2>
+      <p id="result-p"></p>
+      <div class="btns">
+        <button class="primary" id="btn-share">Share card</button>
+        <button id="btn-again">Play again</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="card-holder">
+  <button class="ghost" id="card-close">close</button>
+  <img id="card-img" alt="episode card">
+</div>
+
+<footer>
+  <span class="badge"><span class="spark">:3</span> smolbrain &mdash; wasm llama.cpp + open weights, 100% in-tab</span>
+  &nbsp;
+  <span class="badge">written end-to-end by <b>GLM-5.3 Flash</b>, autonomously &mdash;
+  <a href="https://github.com/snehalvartak/glm53fast-hack" target="_blank" rel="noopener">proof</a></span>
+</footer>
+
+<script>
+  // register COOP/COEP service worker for cross-origin isolation before modules run
+  if (!window.crossOriginIsolated && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register("coi-serviceworker.js").then((reg) => {
+      if (!navigator.serviceWorker.controller) {
+        window.addEventListener("load", () => location.reload(), { once: true });
+        setTimeout(() => location.reload(), 800);
+      }
+    });
+  }
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

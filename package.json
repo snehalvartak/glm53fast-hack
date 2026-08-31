@@ -4,7 +4,9 @@
   "description": "A tiny zero-dependency browser game. Pilot a ship through an asteroid field:",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test tests/unit.test.mjs",
+    "qa": "node tests/qa.mjs",
+    "serve": "node tests/spike/server.mjs"
   },
   "repository": {
     "type": "git",
@@ -13,7 +15,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/snehalvartak/glm53fast-hack/issues"
   },
