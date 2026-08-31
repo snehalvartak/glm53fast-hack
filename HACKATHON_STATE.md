@@ -16,7 +16,8 @@ Repo: https://github.com/snehalvartak/glm53fast-hack
 - OG image rendered from a real episode (og-image.png).
 - Share card: canvas PNG with board, quote, real model name, real tok/s.
 - coi-serviceworker enables multi-threaded wasm on GitHub Pages (verified live).
-- Default brain: Qwen2.5 0.5B (400MB, fastest). GLM-Edge 1.5B + Qwen 1.5B selectable.
+- Brains: Qwen2.5 0.5B (default, 400MB) + Qwen2.5 1.5B. GLM-Edge dropped after
+  failing real-world tests (see SUBMISSION.md honest notes).
 
 ## Known issues (honest)
 - GLM-Edge 1.5B (1.1GB) first-load download stalls in MY headless QA
