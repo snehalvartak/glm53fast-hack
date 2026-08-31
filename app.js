@@ -356,8 +356,7 @@ let toastTimer = null;
 const toastQueue = [];
 let toastActive = false;
 function showToast(text, ms) {
-  if (toastQueue.length >= 2) toastQueue.shift();
-  toastQueue.push([text, ms || (toastQueue.length ? 2800 : 4600)]);
+  toastQueue.push([text, ms || 4600]);
   if (!toastActive) nextToast();
 }
 function nextToast() {
