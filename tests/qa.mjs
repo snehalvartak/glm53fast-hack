@@ -10,7 +10,7 @@ mkdirSync(dir, { recursive: true });
 const shot = (n) => `${dir}/${n}.png`;
 
 const server = await serve(8123);
-const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--unlimited-storage"] });
 const page = await browser.newPage();
 const logs = [];
 page.on("console", (m) => logs.push(`[page] ${m.text()}`));
