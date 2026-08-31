@@ -210,7 +210,13 @@
 
 <div id="card-holder">
   <button class="ghost" id="card-close">close</button>
-  <img id="card-img" alt="episode card">
+  <div style="display:flex; flex-direction:column; gap:0.8rem; align-items:center; max-height:96vh">
+    <img id="card-img" alt="episode card">
+    <div style="display:flex; gap:0.6rem">
+      <button class="primary" id="card-download">Download PNG</button>
+      <button id="card-copy">Copy story text</button>
+    </div>
+  </div>
 </div>
 
 <footer>

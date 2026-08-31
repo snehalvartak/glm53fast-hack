@@ -15,6 +15,7 @@ const els = {
   overlay: $("overlay"), resultH: $("result-h"), resultP: $("result-p"),
   btnShare: $("btn-share"), btnAgain: $("btn-again"),
   cardHolder: $("card-holder"), cardImg: $("card-img"), cardClose: $("card-close"),
+  cardDownload: $("card-download"), cardCopy: $("card-copy"),
 };
 
 let selectedBrain = localStorage.getItem("smolbrain.pick") || BRAINS[0].id;
@@ -211,7 +212,9 @@ function showResult() {
   if (!rec) return;
   els.resultH.textContent = rec.win
     ? `Solved in ${rec.turns}/${N_TURNS}`
-    : `Failed after ${rec.turns}`;
+    : rec.failedAttempts.length && rec.turns > 0
+      ? `Brain melted (${rec.turns}/${N_TURNS})`
+      : `Failed after ${rec.turns}`;
   els.resultH.className = rec.win ? "win" : "lose";
   const brain = getLoadedBrain();
   els.resultP.innerHTML = rec.win
@@ -310,17 +313,28 @@ function renderCard(rec) {
   const url = canvas.toDataURL("image/png");
   els.cardImg.src = url;
   els.cardHolder.classList.add("open");
+  let lastBlob = null;
+  canvas.toBlob((blob) => { lastBlob = blob; });
 
-  // download + navigator.share
-  canvas.toBlob(async (blob) => {
-    const file = new File([blob], "smolbrain-episode.png", { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: "smolbrain" }); return; } catch {}
-    }
+  els.cardDownload.onclick = () => {
     const a = document.createElement("a");
     a.href = url; a.download = "smolbrain-episode.png";
     a.click();
-  });
+  };
+  els.cardCopy.onclick = async () => {
+    const brain = getLoadedBrain();
+    const verdict = rec.win ? `solved Wordle in ${rec.turns}/6` : `failed Wordle (answer was ${rec.answer.toUpperCase()})`;
+    const lines = rec.history.map((h) => `${h.guess.toUpperCase()} \u2014 ${h.why || "(no explanation, classic)"}`);
+    const text = [
+      `a ${brain.realName || brain.label} brain (1.5B params, running entirely inside my browser tab) just ${verdict}.`,
+      ``,
+      ...lines,
+      ``,
+      `no server. no API. the model lives in the tab: https://snehalvartak.github.io/glm53fast-hack/`,
+      `100% of the code was written by GLM-5.3 Flash, autonomously.`,
+    ].join("\n");
+    try { await navigator.clipboard.writeText(text); els.cardCopy.textContent = "copied!"; } catch {}
+  };
 }
 
 function roundRect(g, x, y, w, h, r) {
