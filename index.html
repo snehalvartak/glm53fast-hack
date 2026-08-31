@@ -19,6 +19,13 @@
 </div>
 
 <div id="hud" hidden>
+  <div id="cockpit">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <div id="reticle"></div>
+  </div>
   <div class="hud-left">
     <div class="gauge">
       <span class="label">VELOCITY</span>
@@ -52,7 +59,19 @@
   <div id="toast" hidden></div>
 
   <div id="warning" hidden>
-    <span class="warn-icon">▲</span> CMB BLUESHIFT — FORWARD FLUX CRITICAL
+    <span class="warn-icon">▲</span> CMB FURNACE — FORWARD FLUX CRITICAL
+  </div>
+
+  <div id="report" hidden>
+    <div class="report-box">
+      <h2>VOYAGE REPORT</h2>
+      <p id="report-body"></p>
+      <div class="report-actions">
+        <button id="btn-copy">COPY SHARE TEXT</button>
+        <button id="btn-continue">KEEP FLYING</button>
+      </div>
+      <p class="report-meta">every value above is exact special relativity — try to catch a mistake</p>
+    </div>
   </div>
 
   <div id="touch-ui">
@@ -70,7 +89,8 @@
     Hold to accelerate toward <em>c</em> and watch the universe distort.</p>
     <button id="btn-start">ENGAGE&nbsp;&nbsp;▶</button>
     <p class="meta">real aberration · Doppler shift · headlight beaming · time dilation<br>
-    rendered live in a WebGL shader · built end-to-end by GLM-5.3 Flash</p>
+    rendered live in a WebGL shader · built end-to-end by GLM-5.3 Flash<br>
+    <a href="https://github.com/snehalvartak/glm53fast-hack" target="_blank" rel="noopener">source &amp; build history</a></p>
   </div>
 </div>
 
