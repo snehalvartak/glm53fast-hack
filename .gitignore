@@ -1,0 +1,3 @@
+node_modules/
+*.png
+qa_out*.txt
