@@ -5,7 +5,6 @@ const fallback = document.getElementById("fallback");
 const fbBox = fallback.querySelector(".fb-box");
 
 window.addEventListener("error", (e) => {
-  if (state.started) return;
   if (fallback.hidden) fallback.hidden = false;
   const p = document.createElement("p");
   p.style.fontSize = "11px";
@@ -173,9 +172,9 @@ void main() {
   float exposure = 2.2 / (1.0 + 0.8 * log2(max(delta, 1.0)));
   vec3 lit = skyCol * dopCol * dopplerPow * 0.9 * exposure;
 
-  float cmbBoost = smoothstep(450.0, 950.0, uGamma);
-  vec3 cmbCol = blackbody(2.725 * min(delta, 4000.0));
-  float cmbI = pow(delta, 4.0) * 3e-12 * (0.35 + 2.5 * cmbBoost);
+  float cmbBoost = smoothstep(60.0, 600.0, uGamma);
+  vec3 cmbCol = blackbody(2.725 * min(delta, 2000.0) * 60.0);
+  float cmbI = pow(delta, 4.0) * 2e-8 * (1.0 + 2.0 * cmbBoost);
   lit += cmbCol * cmbI;
 
   vec3 col = aces(lit * 1.4);
@@ -291,15 +290,10 @@ const TAN_F = Math.tan((72 * Math.PI) / 360);
 
 const state = {
   phi: 0,
-  keys: new Set(),
-  touchThrust: 0,
-  autopilot: false,
-  maxGamma: 1,
-  reportShown: false,
+  thrust: 0,
   yaw: 0.6,
   pitch: -0.06,
   started: false,
-  activePointer: null,
   lastPointer: null,
   hintFaded: false,
 };
@@ -319,10 +313,6 @@ const el = {
   start: document.getElementById("btn-start"),
   thrustBtn: document.getElementById("btn-thrust"),
   brakeBtn: document.getElementById("btn-brake"),
-  report: document.getElementById("report"),
-  reportBody: document.getElementById("report-body"),
-  reportCopy: document.getElementById("btn-copy"),
-  reportContinue: document.getElementById("btn-continue"),
 };
 
 const hotGlow = document.createElement("div");
@@ -333,20 +323,13 @@ const milestones = [
   { beta: 0.03, text: "Ion drive engaged. The sky looks normal — for now." },
   { beta: 0.5, text: "Half light-speed. Ahead, starlight shifts blue. Behind you, red." },
   { beta: 0.9, text: "Relativistic aberration: the entire sky is compressing into a tunnel ahead." },
-  { beta: 0.99, text: "γ = 7. One of your years is now seven Earth years. The tunnel narrows." },
-  { beta: 0.999, text: "The headlight effect: stars ahead glare brighter by nearly δ³." },
-  { gamma: 70, text: "67 light-years crossed in under five ship-years. Earth has aged 68 years without you." },
-  { gamma: 250, text: "The cosmic microwave background ahead has shifted from microwaves into infrared — a furnace is forming." },
-  { gamma: 600, text: "The forward sky now glows at thousands of degrees: the Big Bang's afterglow, concentrated by your speed." },
-  { gamma: 995, text: "γ = 1000. Ahead, the relic glow of creation blazes like a stellar furnace — the universe's own speed limit. Brake, and go home." },
+  { beta: 0.99, text: "γ = 7. One of your years is now seven Earth years." },
+  { beta: 0.999, text: "The headlight effect: stars ahead glare brighter by δ³. The tunnel narrows." },
+  { gamma: 70, text: "You have crossed 100 light-years of Earth's sky — in under one ship-year." },
+  { gamma: 250, text: "The cosmic microwave background is blueshifting toward X-rays." },
+  { gamma: 600, text: "The CMB wall ahead is becoming a beam of gamma rays. There is nowhere left to go." },
+  { gamma: 995, text: "γ = 1000. Nearly a millennium has passed on Earth. Only the wall remains. Brake, and go home." },
 ];
-const WAYPOINTS = [
-  { ly: 4.246, name: "Proxima Centauri" },
-  { ly: 8.6, name: "Sirius" },
-  { ly: 25.0, name: "Vega" },
-  { ly: 433, name: "Polaris" },
-];
-let waypointIdx = 0;
 let milestoneIdx = 0;
 
 let toastTimer = null;
@@ -358,47 +341,6 @@ function showToast(text, ms) {
     el.toast.hidden = true;
   }, ms || 4600);
 }
-
-let shareText = "";
-function showReport() {
-  const phi = state.phi;
-  const beta = Math.tanh(phi);
-  const gamma = Math.cosh(phi);
-  const tau = phi * C_OVER_A_YR;
-  const tEarth = Math.sinh(phi) * C_OVER_A_YR;
-  const dEarth = (gamma - 1) * C_OVER_A_YR;
-  const maxGamma = state.maxGamma;
-  const maxBeta = Math.tanh(Math.acosh(maxGamma));
-  const tauMax = Math.acosh(maxGamma) * C_OVER_A_YR;
-  const earthMax = Math.sinh(Math.acosh(maxGamma)) * C_OVER_A_YR;
-  el.reportBody.innerHTML =
-    "Top speed <b>" + maxBeta.toFixed(6) + " c</b> (γ = " + Math.round(maxGamma) + ").<br>" +
-    "You aged <b>" + tauMax.toFixed(1) + " years</b>. Earth aged <b>" +
-    Math.round(earthMax).toLocaleString() + " years</b>.<br>" +
-    "Distance behind you: <b>" + dEarth.toFixed(0) + " light-years</b> (Earth frame).<br>" +
-    "The stars you passed are " + Math.round(earthMax - tauMax) + " years older now.";
-  shareText = "I flew a starship to " + (maxBeta * 100).toFixed(4) + "% of lightspeed in my browser — γ = " +
-    Math.round(maxGamma) + ". " + Math.round(earthMax) + " years passed on Earth; I aged " + tauMax.toFixed(1) +
-    ". Every frame is real special relativity. LIGHTSPEED: " + location.href;
-  el.report.hidden = false;
-}
-el.reportCopy.addEventListener("click", () => {
-  const done = () => { el.reportCopy.textContent = "COPIED ✓"; setTimeout(() => { el.reportCopy.textContent = "COPY SHARE TEXT"; }, 2200); };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(shareText).then(done, () => fallbackCopy());
-  } else fallbackCopy();
-  function fallbackCopy() {
-    const ta = document.createElement("textarea");
-    ta.value = shareText;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand("copy"); done(); } catch (e) { /* noop */ }
-    ta.remove();
-  }
-});
-el.reportContinue.addEventListener("click", () => {
-  el.report.hidden = true;
-});
 
 const audio = { ctx: null, osc1: null, osc2: null, gain: null, noise: null, filter: null };
 function initAudio() {
@@ -456,46 +398,32 @@ const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
 if (isTouch) document.body.classList.add("touch");
 
 window.addEventListener("keydown", (e) => {
-  if (!state.started) return;
-  if (e.code === "KeyW" || e.code === "ArrowUp") { state.keys.add("fwd"); e.preventDefault(); }
-  if (e.code === "KeyS" || e.code === "ArrowDown") { state.keys.add("rev"); e.preventDefault(); }
-  state.autopilot = false;
+  if (e.code === "KeyW" || e.code === "ArrowUp") { state.thrust = 1; e.preventDefault(); }
+  if (e.code === "KeyS" || e.code === "ArrowDown") { state.thrust = -1; e.preventDefault(); }
 });
 window.addEventListener("keyup", (e) => {
-  state.keys.delete("fwd");
-  state.keys.delete("rev");
-});
-window.addEventListener("blur", () => {
-  state.keys.clear();
-  state.touchThrust = 0;
-  state.lastPointer = null;
+  if (["KeyW", "ArrowUp", "KeyS", "ArrowDown"].includes(e.code)) state.thrust = 0;
 });
 
 canvas.addEventListener("pointerdown", (e) => {
-  if (state.activePointer !== null) return;
-  state.activePointer = e.pointerId;
   state.lastPointer = [e.clientX, e.clientY];
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove", (e) => {
-  if (e.pointerId !== state.activePointer || !state.lastPointer) return;
+  if (!state.lastPointer) return;
   const dx = e.clientX - state.lastPointer[0];
   const dy = e.clientY - state.lastPointer[1];
   state.lastPointer = [e.clientX, e.clientY];
   state.yaw -= dx * 0.0032;
   state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch - dy * 0.0032));
 });
-function endDrag(e) {
-  if (state.activePointer !== null && e.pointerId !== state.activePointer) return;
-  state.activePointer = null;
+window.addEventListener("pointerup", () => {
   state.lastPointer = null;
-}
-window.addEventListener("pointerup", endDrag);
-window.addEventListener("pointercancel", endDrag);
+});
 
 function bindHold(btn, dir) {
-  const on = (e) => { e.preventDefault(); state.touchThrust = dir; state.autopilot = false; };
-  const off = () => { if (state.touchThrust === dir) state.touchThrust = 0; };
+  const on = (e) => { e.preventDefault(); state.thrust = dir; };
+  const off = () => { if (state.thrust === dir) state.thrust = 0; };
   btn.addEventListener("pointerdown", on);
   btn.addEventListener("pointerup", off);
   btn.addEventListener("pointercancel", off);
@@ -508,9 +436,8 @@ el.start.addEventListener("click", () => {
   el.title.classList.add("gone");
   el.hud.hidden = false;
   state.started = true;
-  state.autopilot = true;
   initAudio();
-  showToast("Accelerating automatically — take the controls any time.", 4500);
+  showToast("Hold W — or the THRUST button — to accelerate toward c.", 5000);
   setTimeout(() => {
     el.hint.classList.add("faded");
   }, 9000);
@@ -537,9 +464,7 @@ function frame(now) {
   const dt = Math.min((now - lastT) / 1000, 0.1);
   lastT = now;
 
-  const keyThrust = state.keys.has("fwd") ? 1 : state.keys.has("rev") ? -1 : 0;
-  const thrust = keyThrust || state.touchThrust || (state.autopilot ? 0.6 : 0);
-  state.phi = Math.max(0, Math.min(PHASE_MAX, state.phi + thrust * THRUST_RATE * dt));
+  state.phi = Math.max(0, Math.min(PHASE_MAX, state.phi + state.thrust * THRUST_RATE * dt));
   if (!state.started) state.yaw += dt * 0.008;
 
   const beta = Math.tanh(state.phi);
@@ -578,8 +503,6 @@ function frame(now) {
 
   gl.bindVertexArray(null);
 
-  state.maxGamma = Math.max(state.maxGamma, gamma);
-
   hudTimer += dt;
   if (hudTimer > 0.1) {
     hudTimer = 0;
@@ -603,22 +526,9 @@ function frame(now) {
       } else break;
     }
 
-    while (waypointIdx < WAYPOINTS.length) {
-      const w = WAYPOINTS[waypointIdx];
-      if (dEarth >= w.ly) {
-        showToast("WAYPOINT — " + w.name + " (" + w.ly + " ly): passed. Ship time " + tau.toFixed(1) + " yr; Earth " + tEarth.toFixed(1) + " yr.", 5200);
-        waypointIdx++;
-      } else break;
-    }
-
-    if (!state.reportShown && state.maxGamma >= 995 && gamma < 10) {
-      state.reportShown = true;
-      showReport();
-    }
-
-    const warnOn = gamma >= 450;
+    const warnOn = gamma >= 120;
     el.warning.hidden = !warnOn;
-    const glow = Math.max(0, Math.min(1, (gamma - 450) / 550));
+    const glow = Math.max(0, Math.min(1, (gamma - 150) / 850));
     hotGlow.style.opacity = (glow * 0.8).toFixed(2);
   }
 

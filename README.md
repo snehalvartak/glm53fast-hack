@@ -8,9 +8,9 @@ Fly a starship from rest to **99.9999% the speed of light** in your browser and 
 
 - **Relativistic aberration** — as you accelerate, the entire sky compresses into a tunnel of starlight ahead of you
 - **Relativistic Doppler shift** — starlight ahead blueshifts; behind you it reddens into darkness
-- **Headlight beaming** — forward stars brighten by up to δ³ (tamed by an auto-exposure pass so detail survives)
+- **Headlight beaming** — forward stars brighten by ~δ³ until the view saturates
 - **Time dilation** — twin clocks show your ship time vs Earth time; at γ = 1000, a millennium passes on Earth while you age 7 years
-- **The endgame** — push too far and the cosmic microwave background blueshifts into a **furnace** ahead: at γ ≈ 1000 the relic glow of the Big Bang concentrates into a blinding stellar-temperature blaze. The universe itself is your speed limit. Brake, and go home.
+- **The endgame** — push too far and the cosmic microwave background blueshifts from microwaves into a **wall of gamma rays**. The universe itself is your speed limit. Brake, and go home.
 
 ## Controls
 
@@ -21,9 +21,7 @@ Fly a starship from rest to **99.9999% the speed of light** in your browser and 
 
 ## The physics (honest math)
 
-Flight is integrated in **rapidity** φ: β = tanh φ, γ = cosh φ. Each star's observed direction uses the aberration formula cos θ′ = (cos θ − β)/(1 − β cos θ) (directions expressed in the observer frame), its observed temperature scales by the Doppler factor δ = γ(1 + β cos θ), and its brightness is boosted by up to δ³ before an auto-exposure pass. The Milky Way is procedural fbm noise in the rest frame, correctly aberrated per-pixel. The HUD clocks integrate proper time vs coordinate time exactly (τ = φ·ly/c, t = sinh φ·ly/c). The endgame uses the true CMB law, T_obs = 2.725 K × δ.
-
-On-board clocks assume 1 g proper acceleration (1 ly/c ≈ 0.97 yr); game time is compressed for playability — a note for the purists.
+Flight is integrated in **rapidity** φ: β = tanh φ, γ = cosh φ. Each star's observed direction uses the aberration formula cos θ′ = (cos θ − β)/(1 − β cos θ), its observed temperature scales by the Doppler factor δ = γ(1 + β cos θ), and its brightness by δ³. The Milky Way is procedural fbm noise in the rest frame, correctly aberrated per-pixel. The HUD clocks integrate proper time vs coordinate time exactly (τ = φ·ly/c, t = sinh φ·ly/c). The CMB term uses the true T·δ = 2.725 K × δ law.
 
 ## Tech
 
