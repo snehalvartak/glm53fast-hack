@@ -1,48 +1,44 @@
-# HACKATHON STATE
+# HACKATHON STATE - FINAL
 
-## Event
-GLM-5.3 Flash Lightning Hackathon (Cerebral Valley), Aug 28 - Sep 1 2026.
-Tracks: Frontier Build + Most Viral. Same project may enter both.
-Today: Aug 31, 2026. Under ~24h remain. MOVE FAST.
+## Project: smolbrain
+A tiny open-weights AI that lives in a browser tab and plays Wordle while you
+watch it think. No server, no API key, 100% local inference (wasm llama.cpp).
 
-## Hard constraints
-- No API keys of any kind. Submission must be zero-backend static site.
-- Deploy: GitHub Pages (gh authenticated as snehalvartak). Pages does NOT allow custom
-  headers -> use coi-serviceworker to enable crossOriginIsolation for wasm threads.
-- Authoring machine is battery-throttled (~1 tok/s wasm inference). QA works but slow.
-  Do not misread slowness here as product failure.
-- Authoring GPU: Intel HD 520 (no usable WebGPU).
+## Live
+https://snehalvartak.github.io/glm53fast-hack/
+Repo: https://github.com/snehalvartak/glm53fast-hack
 
-## Selected project (after pivot away from WebGL demos per user instruction)
-"smolbrain" - a tiny open-weights AI that lives in a browser tab and plays Wordle.
-- Inference: @wllama/wllama 3.6.1 (llama.cpp WASM, multithreaded), models fetched at
-  runtime from HF CDN (CORS ok), cached by wllama cache manager.
-- Default model: zai GLM-Edge-1.5B chat Q4_K_M (theme tie-in), via
-  mradermacher/glm-edge-1.5b-chat-GGUF.
-  Fast option: bartowski Qwen2.5-0.5B-Instruct Q4_K_M (374MB).
-- Agent loop: game state -> prompt -> streamed JSON action -> validate -> retry once
-  on malformed JSON -> observe result. Tiny outputs (~40 tokens/turn).
-- Share: canvas-rendered episode card PNG + copyable text.
-- Provenance hook: 100% of code written autonomously by GLM-5.3 Flash (this agent).
-  Honest, verifiable via git history.
+## Status: SUBMISSION-READY
+- Full episodes verified end-to-end on the live URL (qwen05, 6 turns, 0 retries
+  in the clean run; screenshots + report in docs/qa-final).
+- Unit tests 14/14 (game logic, action parsing, word lists).
+- Demo GIF assembled from real per-turn frames (docs/demo.gif).
+- OG image rendered from a real episode (og-image.png).
+- Share card: canvas PNG with board, quote, real model name, real tok/s.
+- coi-serviceworker enables multi-threaded wasm on GitHub Pages (verified live).
+- Default brain: Qwen2.5 0.5B (400MB, fastest). GLM-Edge 1.5B + Qwen 1.5B selectable.
 
-## Proven facts (spike in tests/spike/, do not re-derive)
-- wllama v3 API: new Wllama({ default: path/to/wllama.wasm });
-  wllama.loadModelFromUrl(url, { n_ctx, n_threads, progressCallback });
-  wllama.createChatCompletion({ messages, max_tokens, temperature, stream:true,
-  onData(chunk) }) -> Promise<void>, text arrives in chunk.choices[0].delta.content.
-- HF CDN fetch works cross-origin (CORS *). COOP/COEP credentialless on own server
-  enables multithread (pthreadPoolSize 4 works headless).
-- GLM-Edge-1.5B arch IS supported by llama.cpp wasm. Qwen2.5-0.5B too.
-- wllama caches model; reload is fast after first download.
+## Known issues (honest)
+- GLM-Edge 1.5B (1.1GB) first-load download stalls in MY headless QA
+  environment (battery-throttled machine that sleeps between commands;
+  plain-fetch probe of the same URL completes in 43s, so network+browser are
+  fine). It works in the local spike (64s load). Listed as selectable option.
+- One observed turn-6 generation hang under heavy throttle; Stop button +
+  reload recovers (model stays cached).
 
-## Phase plan
-1. Build product (src/, index.html, vendored wllama, coi-serviceworker).
-2. Wordle first, excellent. Then tic-tac-toe duel if time.
-3. QA: puppeteer e2e full episode + unit tests for game logic.
-4. Deploy GH Pages, verify coi-serviceworker + real episode on live URL.
-5. README, demo GIF, X post draft, submission form content.
+## What the human must do (agent cannot)
+1. Submit via the form: cerebralvalley.ai/e/glm-5-3-flash-lightning-hackathon
+   (content prepared in docs/SUBMISSION.md, both tracks).
+2. Post to X (draft in docs/X_POST.md, attach docs/demo.gif).
 
-## Integrity notes
-- Never fake tokens/sec, engagement, or model identity. Show real model name from metadata.
-- Mention first-load download size honestly in UI.
+## Architecture recap
+- wllama (llama.cpp->wasm) vendored in vendor/wllama; brains from HF CDN with
+  CORS, cached by wllama's cache manager.
+- Agent contract: engine filters dictionary -> menu of candidates -> brain
+  replies {"pick": n, "why": "..."} -> forgiving action extraction (JSON pick,
+  JSON g, or any 5-letter word) -> judge with real Wordle duplicate rules ->
+  corrective retry (menu restated, played words listed) -> honest melted state.
+- UI: board, live token stream with cursor, engine-recommendation comparison,
+  result modal, share card viewer with Download PNG + Copy story text.
+- Provenance: 100% of code written by GLM-5.3 Flash autonomously; badges in
+  site footer + README + card footer link to commit history.
