@@ -60,3 +60,46 @@ export function constraints(history) {
   }
   return { greens, present, absent };
 }
+
+/**
+ * Words from the dictionary that fit every clue in history (approximate
+ * duplicate-letter handling: greens fixed, no absent letters, all present
+ * letters included, present letters not repeating their old position).
+ */
+export function filterCandidates(guesses, history) {
+  const { greens, present, absent } = constraints(history);
+  // present letters already satisfied by a green occurrence count once less
+  const presentList = [...present].filter((ch) => !greens.includes(ch));
+  return guesses.filter((w) => {
+    for (let i = 0; i < 5; i++) {
+      if (greens[i] && w[i] !== greens[i]) return false;
+    }
+    for (const ch of absent) if (w.includes(ch)) return false;
+    for (const ch of presentList) {
+      if (!w.includes(ch)) return false;
+      // must not be only at a position where it was seen yellow
+      let ok = false;
+      for (let i = 0; i < 5; i++) {
+        if (w[i] === ch && greens[i] !== ch && w[i] !== greens[i]) { ok = true; break; }
+      }
+      // (yellow-position exclusion: at least one occurrence outside green slots)
+      if (!ok) return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * Cheap expected-information score: average number of candidates that would
+ * remain if w were the guess and the true answer were each candidate c.
+ * Lower = more informative. O(menu * pool).
+ */
+export function expectedRemaining(w, pool) {
+  let total = 0;
+  for (const c of pool) {
+    const fb = judge(w, c);
+    const sub = filterCandidates(pool, [{ guess: w, fb }]);
+    total += sub.length;
+  }
+  return total / Math.max(pool.length, 1);
+}

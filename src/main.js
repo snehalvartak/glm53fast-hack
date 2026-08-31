@@ -149,7 +149,6 @@ async function startGame() {
     answer,
     chat,
     temperature: getLoadedBrain().temp,
-    isGuessValid: (g) => GUESSES.includes(g),
     signal: abortCtl.signal,
     callbacks: {
       onTurnStart: (turn) => {
@@ -163,18 +162,22 @@ async function startGame() {
         t.innerHTML = `<div class="t-head"><span class="retry-badge">garbage output, retrying</span></div>`;
         els.turns.appendChild(t);
       },
-      onTurnResult: ({ turn, guess, fb, why, raw }) => {
+      onTurnResult: ({ turn, guess, fb, why, best }) => {
         liveEnd();
         paintTurn(turn, guess, fb);
         const t = document.createElement("div");
         t.className = "turn";
         const whyTxt = why ? escapeHtml(why) : "";
+        const engineNote = best && best !== guess
+          ? `<div class="raw">engine would have played ${best.toUpperCase()}</div>`
+          : best === guess ? `<div class="raw">matches the engine's pick</div>` : "";
         t.innerHTML = `
           <div class="t-head">
             <span class="t-n">turn ${turn}</span>
             <span style="font-family:var(--mono);font-weight:700;letter-spacing:0.15em">${guess.toUpperCase()}</span>
           </div>
-          ${whyTxt ? `<div class="why">\u201C${whyTxt}\u201D</div>` : ""}`;
+          ${whyTxt ? `<div class="why">\u201C${whyTxt}\u201D</div>` : ""}
+          ${engineNote}`;
         els.turns.appendChild(t);
         els.turns.scrollTop = els.turns.scrollHeight;
       },
@@ -185,6 +188,9 @@ async function startGame() {
         if (rec.win) {
           els.verdict.innerHTML = `<span class="win">SOLVED in ${rec.turns}/${N_TURNS}</span>`;
           setStatus("solved", "ready");
+        } else if (rec.failedAttempts.length && rec.turns > 0) {
+          els.verdict.innerHTML = `<span class="lose">brain melted after turn ${rec.turns} &mdash; word was ${rec.answer.toUpperCase()}</span>`;
+          setStatus("melted", "");
         } else {
           els.verdict.innerHTML = `<span class="lose">the word was ${rec.answer.toUpperCase()}</span>`;
           setStatus("failed", "");

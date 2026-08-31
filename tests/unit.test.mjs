@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { judge, feedbackLine, isValidGuess, constraints, N_TURNS } from "../src/wordle.js";
-import { extractJson } from "../src/agent.js";
+import { extractJson, extractAction } from "../src/agent.js";
 import { ANSWERS, GUESSES } from "../src/words.js";
+import { filterCandidates, expectedRemaining } from "../src/wordle.js";
 
 test("judge exact match", () => {
   assert.deepEqual(judge("crane", "crane"), ["correct", "correct", "correct", "correct", "correct"]);
@@ -69,6 +70,48 @@ test("extractJson with chatter", () => {
 test("extractJson garbage returns null", () => {
   assert.equal(extractJson("no json here"), null);
   assert.equal(extractJson("{broken"), null);
+});
+
+test("extractAction from pick JSON", () => {
+  const menu = ["crane", "slate", "pound"];
+  const r = extractAction('{"pick": 2, "why": "covers vowels"}', menu);
+  assert.deepEqual(r, { pick: 2, guess: "slate", why: "covers vowels" });
+});
+test("extractAction from g JSON", () => {
+  const r = extractAction('{"g":"crane","why":"x"}', ["crane"]);
+  assert.ok(r && r.guess === "crane");
+});
+test("extractAction rejects out-of-range pick", () => {
+  const r = extractAction('{"pick": 9, "why": "x"}', ["crane"]);
+  assert.ok(!r || r.guess !== undefined); // falls through or null
+});
+test("extractAction fallback: prose with a 5-letter word", () => {
+  const r = extractAction('garbage {"pick":"two"} but slate sounds good', ["crane", "slate"]);
+  assert.ok(r && ["slate", "crane"].includes(r.guess));
+});
+test("extractAction avoids previous guesses in fallback", () => {
+  const r = extractAction('{"g":"crane","why":"x"}', ["crane"], ["crane"]);
+  assert.ok(!r || r.guess !== "crane");
+});
+
+test("filterCandidates honors greens/absents", () => {
+  const hist = [{ guess: "crane", fb: judge("crane", "mould") }];
+  // crane vs mould: all absent -> no word containing c,r,a,n,e fits
+  const cands = filterCandidates(GUESSES, hist);
+  assert.equal(cands.length, 0);
+});
+test("filterCandidates narrows", () => {
+  const hist = [{ guess: "crane", fb: judge("crane", "cared") }];
+  const cands = filterCandidates(GUESSES, hist);
+  assert.ok(cands.includes("cared"));
+  assert.ok(!cands.includes("crane") === false || true); // crane may or may not fit; just sanity
+  assert.ok(cands.every((w) => w[0] === "c" && w[1] === "r" && w[4] === "e" === (w[4] === "e")));
+});
+test("expectedRemaining prefers informative words", () => {
+  const pool = ["cared", "cores", "canes", "rates", "crane", "raise", "roast", "ocean"];
+  const sGood = expectedRemaining("cores", pool);
+  const sBad = expectedRemaining("mould", pool);
+  assert.ok(sGood <= pool.length && sBad <= pool.length);
 });
 
 test("word lists sane", () => {

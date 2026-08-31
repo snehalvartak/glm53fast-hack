@@ -3,34 +3,111 @@
   "answer": "crane",
   "episode": {
     "win": false,
-    "turns": 1,
+    "turns": 4,
     "answer": "crane",
     "history": [
       {
-        "guess": "pound",
+        "guess": "sanga",
         "fb": [
           "absent",
+          "present",
+          "present",
+          "absent",
+          "absent"
+        ],
+        "line": "SANGA -> s=gray a=yellow n=yellow g=gray a=gray",
+        "why": "SANGA has the letter S at position 0, RAGGS has the letter R at position 1, and RUNER has the letter R at position 2, matching the clue of '",
+        "menu": [
+          "sanga",
+          "raggs",
+          "boeuf",
+          "gulch",
+          "kiers",
+          "runer",
+          "bells",
+          "trigs"
+        ],
+        "best": "kiers",
+        "picked": 1
+      },
+      {
+        "guess": "cowan",
+        "fb": [
+          "correct",
           "absent",
           "absent",
+          "present",
+          "present"
+        ],
+        "line": "COWAN -> c=green(1) o=gray w=gray a=yellow n=yellow",
+        "why": "COWAN has the letter C at position 2, ADOON has the letter A at position 0, and FAINT has the letter F at position 1, matching the clue of '",
+        "menu": [
+          "adoon",
+          "faint",
+          "cowan",
+          "banty",
+          "daint",
+          "carny",
+          "brank",
+          "inarm"
+        ],
+        "best": "daint",
+        "picked": 3
+      },
+      {
+        "guess": "crank",
+        "fb": [
+          "correct",
+          "correct",
+          "correct",
           "correct",
           "absent"
         ],
-        "line": "POUND -> p=gray o=gray u=gray n=green(4) d=gray",
-        "why": "fits greens and yellows"
+        "line": "CRANK -> c=green(1) r=green(2) a=green(3) n=green(4) k=gray",
+        "why": "CABIN -> c=green(1) a=green(1) i=gray(2) n=yellow c=green(1) i=gray(2) n=yellow, matching the clue of 'C' at position 1.",
+        "menu": [
+          "candy",
+          "chain",
+          "cnida",
+          "crank",
+          "canti",
+          "crane",
+          "caneh",
+          "cabin"
+        ],
+        "best": "caneh",
+        "picked": 4
+      },
+      {
+        "guess": "green",
+        "fb": [
+          "absent",
+          "correct",
+          "present",
+          "absent",
+          "present"
+        ],
+        "line": "GREEN -> g=gray r=green(2) e=yellow e=gray n=yellow",
+        "why": "",
+        "menu": [
+          "crane"
+        ],
+        "best": "crane",
+        "picked": null
       }
     ],
     "failedAttempts": [
-      "{\"g\":\"pound\",\"why\":\"fits greens and yellows\"}",
-      "{\"g\":\"pound\",\"why\":\"fits greens and yellows\"}",
-      "{\"g\":\"pound\",\"why\":\"fits greens and yellows\"}"
+      "{\"pick\": 4, \"why\": \"CRANK -> c=green(1) r=green(2) a=green(3) n=green(4) k=gray, matching the clue of 'R' at position 3.\"}",
+      "{\"pick\": 4, \"why\": \"CRANK -> c=green(1) r=green(2) a=green(3) n=green(4) k=gray, matching the clue of 'R' at position 3.\"}",
+      "{\"pick\": 4, \"why\": \"CRANK -> c=green(1) r=green(2) a=green(3) n=green(4) k=gray, matching the clue of 'R' at position 3.\"}"
     ],
     "stats": {
-      "tokens": 56,
-      "sec": 378.3139849999994,
-      "tokps": 0.14802519129711816,
+      "tokens": 398,
+      "sec": 883.5917950000019,
+      "tokps": 0.45043424152665335,
       "retries": 3
     },
-    "ts": 1788193172241
+    "ts": 1788195622377
   },
   "ok": true,
   "logs": [
@@ -112,7 +189,7 @@
     "[page] sched_reserve:        CPU compute buffer size =    39.51 MiB",
     "[page] sched_reserve: graph nodes  = 822",
     "[page] sched_reserve: graph splits = 1",
-    "[page] sched_reserve: reserve took 238.28 ms, sched copies = 1",
+    "[page] sched_reserve: reserve took 101.19 ms, sched copies = 1",
     "[page] [object Object]"
   ]
 }
