@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>wllama spike</title></head>
+<body>
+<pre id="log"></pre>
+<script type="module">
+const logEl = document.getElementById("log");
+const t0 = Date.now();
+const log = (m) => { logEl.textContent += `[${((Date.now()-t0)/1000).toFixed(1)}s] ${m}\n`; console.log(m); };
+window.spikeLog = log;
+window.result = null;
+
+const MODEL = new URLSearchParams(location.search).get("model") || "qwen05b";
+const MODELS = {
+  qwen05b: {
+    url: "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
+    label: "Qwen2.5-0.5B-Instruct Q4_K_M",
+  },
+  glm15: {
+    url: "https://huggingface.co/mradermacher/glm-edge-1.5b-chat-GGUF/resolve/main/glm-edge-1.5b-chat.Q4_K_M.gguf",
+    label: "glm-edge-1.5b-chat Q4_K_M",
+  },
+};
+const cfg = MODELS[MODEL];
+if (!cfg) { log("unknown model " + MODEL); throw new Error("bad model"); }
+
+log(`crossOriginIsolated=${self.crossOriginIsolated} hwConcurrency=${navigator.hardwareConcurrency} model=${cfg.label}`);
+const benchT0 = performance.now();
+let acc3 = 0;
+for (let i = 0; i < 5e7; i++) acc3 += Math.sqrt(i);
+const benchMs = performance.now() - benchT0;
+log(`bench: 5e7 sqrt in ${benchMs.toFixed(0)}ms (${(5e7/benchMs).toFixed(1)}M ops/s, ignored=${acc3.toFixed(0)})`);
+
+const { Wllama } = await import("./wllama/esm/index.js");
+log("wllama module imported");
+
+const wllama = new Wllama({ default: "./wllama/esm/wasm/wllama.wasm" });
+
+const tLoad = Date.now();
+let nProgress = 0;
+const threads = parseInt(new URLSearchParams(location.search).get("threads") || "4", 10);
+await wllama.loadModelFromUrl(cfg.url, {
+  n_ctx: 2048,
+  n_threads: threads,
+  progressCallback: ({ loaded, total }) => {
+    const pct = Math.round((loaded / total) * 100);
+    if (pct >= nProgress + 10) { nProgress = pct; log(`download ${pct}%`); }
+  },
+});
+log(`model loaded in ${((Date.now()-tLoad)/1000).toFixed(1)}s`);
+
+const tGen = Date.now();
+const messages = [
+  { role: "system", content: "You are playing a word game. You must reply ONLY with a JSON object, no other text." },
+  { role: "user", content: 'Secret word is "HOUSE". Reply with JSON: {"clue": "one word clue for the secret word", "reason": "short"}' },
+];
+let firstTokMs = null, tokens = 0;
+let acc = "";
+const out = await wllama.createChatCompletion({
+  messages,
+  max_tokens: 120,
+  temperature: 0.7,
+  stream: true,
+  onData: (chunk) => {
+    if (firstTokMs === null) firstTokMs = Date.now() - tGen;
+    tokens++;
+    const d = chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
+    if (d) acc += d;
+  },
+});
+const outText = acc;
+const genSec = (Date.now() - tGen) / 1000;
+log("--- output ---");
+log(outText);
+log(`gen: ${tokens} tokens in ${genSec.toFixed(1)}s = ${(tokens/genSec).toFixed(1)} tok/s, ttft=${firstTokMs}ms`);
+
+let jsonOK = false, parsed = null;
+try { parsed = JSON.parse(outText.replace(/^[^{]*|[^}]*$/g, "")); jsonOK = !!parsed && typeof parsed === "object"; } catch {}
+log(`jsonParse=${jsonOK}`);
+
+const tGen2 = Date.now();
+let acc2 = "";
+const out2 = await wllama.createChatCompletion({
+  messages: [
+    { role: "system", content: "You are playing a word game. You must reply ONLY with a JSON object, no other text." },
+    { role: "user", content: 'Game state: my previous guesses were CRANE (1 letter correct, wrong spot) and SPOUT (0 letters). Reply JSON {"guess": "a new 5-letter word", "reason": "short"}. Do not reuse guessed letters.' },
+  ],
+  max_tokens: 120,
+  temperature: 0.7,
+  stream: true,
+  onData: (chunk) => {
+    tokens++;
+    const d = chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
+    if (d) acc2 += d;
+  },
+});
+const out2Text = acc2;
+const genSec2 = (Date.now() - tGen2) / 1000;
+log("--- round2 ---");
+log(out2Text);
+log(`round2: ${(tokens/genSec2).toFixed(1)} tok/s cumulative-window`);
+
+let json2OK = false;
+try { JSON.parse(out2Text.replace(/^[^{]*|[^}]*$/g, "")); json2OK = true; } catch {}
+log(`json2Parse=${json2OK}`);
+
+window.result = { model: cfg.label, loadSec: (Date.now()-tLoad)/1000, tokps: tokens/genSec, ttftMs: firstTokMs, jsonOK, json2OK };
+log("SPIKE_DONE " + JSON.stringify(window.result));
+</script>
+</body></html>
