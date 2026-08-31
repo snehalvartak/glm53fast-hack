@@ -323,9 +323,6 @@ const el = {
   reportBody: document.getElementById("report-body"),
   reportCopy: document.getElementById("btn-copy"),
   reportContinue: document.getElementById("btn-continue"),
-  landPrompt: document.getElementById("land-prompt"),
-  gammaTape: document.getElementById("gamma-tape"),
-  gammaNeedle: document.getElementById("gamma-needle"),
 };
 
 const hotGlow = document.createElement("div");
@@ -353,23 +350,13 @@ let waypointIdx = 0;
 let milestoneIdx = 0;
 
 let toastTimer = null;
-const toastQueue = [];
-let toastActive = false;
 function showToast(text, ms) {
-  toastQueue.push([text, ms || 4600]);
-  if (!toastActive) nextToast();
-}
-function nextToast() {
-  const item = toastQueue.shift();
-  if (!item) { toastActive = false; return; }
-  toastActive = true;
-  el.toast.textContent = item[0];
+  el.toast.textContent = text;
   el.toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.toast.hidden = true;
-    setTimeout(nextToast, 350);
-  }, item[1]);
+  }, ms || 4600);
 }
 
 let shareText = "";
@@ -390,8 +377,9 @@ function showReport() {
     Math.round(earthMax).toLocaleString() + " years</b>.<br>" +
     "Distance behind you: <b>" + dEarth.toFixed(0) + " light-years</b> (Earth frame).<br>" +
     "The stars you passed are " + Math.round(earthMax - tauMax) + " years older now.";
-  shareText = "I aged " + tauMax.toFixed(1) + " years. Earth aged " + Math.round(earthMax).toLocaleString() +
-    ". I hit " + (maxBeta * 100).toFixed(4) + "% of light speed in a browser tab — real special relativity, rendered live in a WebGL shader. Fly it: " + location.href;
+  shareText = "I flew a starship to " + (maxBeta * 100).toFixed(4) + "% of lightspeed in my browser — γ = " +
+    Math.round(maxGamma) + ". " + Math.round(earthMax) + " years passed on Earth; I aged " + tauMax.toFixed(1) +
+    ". Every frame is real special relativity. LIGHTSPEED: " + location.href;
   el.report.hidden = false;
 }
 el.reportCopy.addEventListener("click", () => {
@@ -544,15 +532,13 @@ function fmt(n, digits) {
 
 let lastT = performance.now();
 let hudTimer = 0;
-const hudInterval = 0.1;
 
 function frame(now) {
   const dt = Math.min((now - lastT) / 1000, 0.1);
   lastT = now;
 
   const keyThrust = state.keys.has("fwd") ? 1 : state.keys.has("rev") ? -1 : 0;
-  const boost = state.phi < 1.5 ? 2.2 : 1.0;
-  const thrust = keyThrust || state.touchThrust || (state.autopilot ? 0.55 * boost : 0);
+  const thrust = keyThrust || state.touchThrust || (state.autopilot ? 0.6 : 0);
   state.phi = Math.max(0, Math.min(PHASE_MAX, state.phi + thrust * THRUST_RATE * dt));
   if (!state.started) state.yaw += dt * 0.008;
 
@@ -625,33 +611,15 @@ function frame(now) {
       } else break;
     }
 
-    if (!state.reportShown && state.maxGamma >= 995) {
-      if (gamma < 10) {
-        state.reportShown = true;
-        el.landPrompt.hidden = true;
-        showReport();
-      } else {
-        if (el.landPrompt.hidden && !state.landPromptShown) {
-          state.landPromptShown = true;
-          el.landPrompt.hidden = false;
-        }
-        state.wallTime = (state.wallTime || 0) + hudInterval;
-        if (state.wallTime > 20) {
-          state.reportShown = true;
-          el.landPrompt.hidden = true;
-          showReport();
-        }
-      }
+    if (!state.reportShown && state.maxGamma >= 995 && gamma < 10) {
+      state.reportShown = true;
+      showReport();
     }
 
     const warnOn = gamma >= 450;
     el.warning.hidden = !warnOn;
-    const glow = Math.max(0, Math.min(1, (gamma - 250) / 750));
+    const glow = Math.max(0, Math.min(1, (gamma - 450) / 550));
     hotGlow.style.opacity = (glow * 0.8).toFixed(2);
-
-    const tapeFrac = Math.min(Math.log10(Math.max(gamma, 1)) / 3, 1);
-    el.gammaNeedle.style.left = (tapeFrac * 100).toFixed(1) + "%";
-    el.gammaTape.style.opacity = 0.85;
   }
 
   requestAnimationFrame(frame);
