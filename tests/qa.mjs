@@ -5,7 +5,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 const brain = process.argv[2] || "qwen05";
 const answer = process.argv[3] || "crane";
 const base = process.argv[4] || "http://127.0.0.1:8123/index.html?qa=1";
-mkdirSync("docs/qa", { recursive: true });
+const dir = process.env.QA_DIR || "docs/qa";
+mkdirSync(dir, { recursive: true });
+const shot = (n) => `${dir}/${n}.png`;
 
 const server = await serve(8123);
 const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
@@ -27,7 +29,7 @@ for (let i = 0; i < 60; i++) {
   if (isolated.iso && isolated.qa) { log(`crossOriginIsolated=true, qa hooks ready`); break; }
   if (i === 59) log("WARN: isolation/qa not detected, continuing anyway");
 }
-await page.screenshot({ path: "docs/qa/01-setup.png" });
+await page.screenshot({ path: shot("01-setup") });
 
 await page.evaluate((b) => window.__qa.pickBrain(b), brain);
 await page.evaluate(() => window.__qa.setAnswer("crane"));
@@ -45,7 +47,7 @@ for (let i = 0; i < 1200; i++) {
   if (st.status === "error") { log("FATAL: brain load error"); break; }
   if (i % 30 === 29) log(`still loading... status="${st.status}"`);
 }
-await page.screenshot({ path: "docs/qa/02-game.png" });
+await page.screenshot({ path: shot("02-game") });
 
 // wait for episode end
 let episode = null;
@@ -60,18 +62,18 @@ for (let i = 0; i < 1800; i++) {
   if (i % 20 === 19) log(`running... status=${st.status} tiles=${st.rows}`);
 }
 
-await page.screenshot({ path: "docs/qa/03-end.png" });
+await page.screenshot({ path: shot("03-end") });
 
 // share card
 try {
   await page.click("#btn-share");
   await new Promise((r) => setTimeout(r, 1500));
-  await page.screenshot({ path: "docs/qa/04-card.png" });
+  await page.screenshot({ path: shot("04-card") });
   log("card rendered");
 } catch (e) { log("card render failed: " + e.message); }
 
 const report = { brain, answer, base, episode, ok: !!episode, logs: logs.slice(-80) };
-writeFileSync("docs/qa/report.json", JSON.stringify(report, null, 2));
+writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 2));
 if (episode) {
   log(`episode done: win=${episode.win} turns=${episode.turns} tokens=${episode.stats.tokens} tokps=${episode.stats.tokps.toFixed(2)} retries=${episode.stats.retries}`);
 } else {
@@ -80,3 +82,6 @@ if (episode) {
 await browser.close();
 server.close();
 process.exit(episode ? 0 : 1);
+
+
+

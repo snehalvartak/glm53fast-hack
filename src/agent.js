@@ -71,14 +71,15 @@ function buildTurn(turn, history, rng) {
 }
 
 function sampleMenu(pool, rng) {
-  if (pool.length <= MENU_SIZE) return [...pool];
+  const cap = pool.length <= 20 ? pool.length : MENU_SIZE;
+  if (pool.length <= cap) return [...pool];
   // random diverse sample: shuffle a copy, take MENU_SIZE
   const arr = [...pool];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-  return arr.slice(0, MENU_SIZE);
+  return arr.slice(0, cap);
 }
 
 /**
@@ -125,7 +126,7 @@ export async function runEpisode({ answer, chat, temperature = 0.6, callbacks = 
       messages.push({ role: "assistant", content: raw.slice(0, 200) });
       messages.push({
         role: "user",
-        content: `Invalid. The menu right now is: ${menu.map((w, i) => `${i + 1}. ${w.toUpperCase()}`).join("  ")}. "pick" must be one of those numbers. Reply with exactly one JSON object like {"pick": 1, "why": "short"}.`,
+        content: `Invalid. The menu right now is: ${menu.map((w, i) => `${i + 1}. ${w.toUpperCase()}`).join("  ")}. "pick" must be one of those numbers. Words you already played (never repeat): ${prevGuesses.join(", ") || "none"}. Reply with exactly one JSON object like {"pick": 1, "why": "short"}.`,
       });
     }
 

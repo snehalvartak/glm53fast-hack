@@ -1,113 +1,97 @@
 {
   "brain": "qwen05",
   "answer": "crane",
+  "base": "https://snehalvartak.github.io/glm53fast-hack/?qa=1",
   "episode": {
     "win": false,
-    "turns": 4,
+    "turns": 3,
     "answer": "crane",
     "history": [
       {
-        "guess": "sanga",
+        "guess": "lipos",
         "fb": [
           "absent",
-          "present",
-          "present",
+          "absent",
+          "absent",
           "absent",
           "absent"
         ],
-        "line": "SANGA -> s=gray a=yellow n=yellow g=gray a=gray",
-        "why": "SANGA has the letter S at position 0, RAGGS has the letter R at position 1, and RUNER has the letter R at position 2, matching the clue of '",
+        "line": "LIPOS -> l=gray i=gray p=gray o=gray s=gray",
+        "why": "LIPOS",
         "menu": [
-          "sanga",
-          "raggs",
-          "boeuf",
-          "gulch",
-          "kiers",
-          "runer",
-          "bells",
-          "trigs"
+          "diols",
+          "lipos",
+          "leady",
+          "paras",
+          "dacks",
+          "riots",
+          "sadhe",
+          "rawdy"
         ],
-        "best": "kiers",
-        "picked": 1
+        "best": "sadhe",
+        "picked": 2
       },
       {
-        "guess": "cowan",
+        "guess": "madge",
         "fb": [
-          "correct",
-          "absent",
           "absent",
           "present",
-          "present"
-        ],
-        "line": "COWAN -> c=green(1) o=gray w=gray a=yellow n=yellow",
-        "why": "COWAN has the letter C at position 2, ADOON has the letter A at position 0, and FAINT has the letter F at position 1, matching the clue of '",
-        "menu": [
-          "adoon",
-          "faint",
-          "cowan",
-          "banty",
-          "daint",
-          "carny",
-          "brank",
-          "inarm"
-        ],
-        "best": "daint",
-        "picked": 3
-      },
-      {
-        "guess": "crank",
-        "fb": [
-          "correct",
-          "correct",
-          "correct",
-          "correct",
-          "absent"
-        ],
-        "line": "CRANK -> c=green(1) r=green(2) a=green(3) n=green(4) k=gray",
-        "why": "CABIN -> c=green(1) a=green(1) i=gray(2) n=yellow c=green(1) i=gray(2) n=yellow, matching the clue of 'C' at position 1.",
-        "menu": [
-          "candy",
-          "chain",
-          "cnida",
-          "crank",
-          "canti",
-          "crane",
-          "caneh",
-          "cabin"
-        ],
-        "best": "caneh",
-        "picked": 4
-      },
-      {
-        "guess": "green",
-        "fb": [
           "absent",
+          "absent",
+          "correct"
+        ],
+        "line": "MADGE -> m=gray a=yellow d=gray g=gray e=green(5)",
+        "why": "ATTAR",
+        "menu": [
+          "hazed",
+          "quank",
+          "edger",
+          "mauka",
+          "dyked",
+          "madge",
+          "attar",
+          "mated"
+        ],
+        "best": "mated",
+        "picked": 6
+      },
+      {
+        "guess": "carne",
+        "fb": [
           "correct",
           "present",
-          "absent",
-          "present"
+          "present",
+          "correct",
+          "correct"
         ],
-        "line": "GREEN -> g=gray r=green(2) e=yellow e=gray n=yellow",
-        "why": "",
+        "line": "CARNE -> c=green(1) a=yellow r=yellow n=green(4) e=green(5)",
+        "why": "WRATE",
         "menu": [
-          "crane"
+          "cache",
+          "urate",
+          "feaze",
+          "tante",
+          "nacre",
+          "carne",
+          "crate",
+          "wrate"
         ],
-        "best": "crane",
-        "picked": null
+        "best": "feaze",
+        "picked": 6
       }
     ],
     "failedAttempts": [
-      "{\"pick\": 4, \"why\": \"CRANK -> c=green(1) r=green(2) a=green(3) n=green(4) k=gray, matching the clue of 'R' at position 3.\"}",
-      "{\"pick\": 4, \"why\": \"CRANK -> c=green(1) r=green(2) a=green(3) n=green(4) k=gray, matching the clue of 'R' at position 3.\"}",
-      "{\"pick\": 4, \"why\": \"CRANK -> c=green(1) r=green(2) a=green(3) n=green(4) k=gray, matching the clue of 'R' at position 3.\"}"
+      "{\"pick\": 6, \"why\": \"CARNE\"}",
+      "{\"pick\": 6, \"why\": \"CARNE\"}",
+      "{\"pick\": 6, \"why\": \"CARNE\"}"
     ],
     "stats": {
-      "tokens": 398,
-      "sec": 883.5917950000019,
-      "tokps": 0.45043424152665335,
+      "tokens": 78,
+      "sec": 331.1032299999893,
+      "tokps": 0.23557607698361177,
       "retries": 3
     },
-    "ts": 1788195622377
+    "ts": 1788196249027
   },
   "ok": true,
   "logs": [
@@ -189,7 +173,7 @@
     "[page] sched_reserve:        CPU compute buffer size =    39.51 MiB",
     "[page] sched_reserve: graph nodes  = 822",
     "[page] sched_reserve: graph splits = 1",
-    "[page] sched_reserve: reserve took 101.19 ms, sched copies = 1",
+    "[page] sched_reserve: reserve took 63.81 ms, sched copies = 1",
     "[page] [object Object]"
   ]
 }
