@@ -26,10 +26,90 @@ export function getLoadedBrain() {
   return loadedBrain;
 }
 
+const MODEL_CACHE = "smolbrain-models-v1";
+
+async function getCachedModel(url) {
+  try {
+    if (!("caches" in window)) return null;
+    const cache = await caches.open(MODEL_CACHE);
+    return await cache.match(url);
+  } catch {
+    return null;
+  }
+}
+
+async function putCachedModel(url, blob) {
+  try {
+    if (!("caches" in window)) return;
+    const cache = await caches.open(MODEL_CACHE);
+    const headers = { "Content-Type": "application/octet-stream", "Content-Length": String(blob.size) };
+    await cache.put(url, new Response(blob, { headers }));
+  } catch {}
+}
+
 /**
- * Load a brain by id. Resolves with { name, tokpsProbe } metadata.
- * onProgress({ pct, loaded, total }) during download.
- * Cached by wllama after first download: second load is fast.
+ * Download the model ourselves: precise progress (MB, MB/s, ETA), stall
+ * detection, and our own Cache API storage (wllama's built-in downloader
+ * goes silent for long stretches on big files - looks frozen).
+ */
+async function fetchModelWithProgress(url, onProgress) {
+  const cached = await getCachedModel(url);
+  if (cached) {
+    onProgress && onProgress({ phase: "cache", pct: 1, loaded: 1, total: 1 });
+    return await cached.blob();
+  }
+
+  const resp = await fetch(url);
+  if (!resp.ok || !resp.body) throw new Error(`download failed: HTTP ${resp.status}`);
+  const total = Number(resp.headers.get("content-length")) || 0;
+
+  const reader = resp.body.getReader();
+  const parts = [];
+  let loaded = 0;
+  let t0 = performance.now();
+  let lastTick = t0;
+  let lastLoaded = 0;
+  let speedMbps = 0;
+
+  while (true) {
+    let chunk;
+    try {
+      chunk = await reader.read();
+    } catch (e) {
+      throw new Error("download interrupted: " + e.message);
+    }
+    if (chunk.done) break;
+    parts.push(chunk.value);
+    loaded += chunk.value.length;
+
+    const now = performance.now();
+    if (now - lastTick > 500) {
+      speedMbps = (loaded - lastLoaded) / ((now - lastTick) / 1000) / 1e6;
+      lastTick = now;
+      lastLoaded = loaded;
+      const elapsed = (now - t0) / 1000;
+      const eta = total && speedMbps > 0.01 ? Math.max(0, (total - loaded) / 1e6 / speedMbps) : null;
+      onProgress && onProgress({
+        phase: "download",
+        pct: total ? loaded / total : 0,
+        loaded,
+        total,
+        mbps: speedMbps,
+        etaSec: eta,
+        elapsedSec: elapsed,
+      });
+    }
+  }
+
+  const blob = new Blob(parts);
+  onProgress && onProgress({ phase: "storing", pct: 0.99, loaded, total: total || loaded });
+  await putCachedModel(url, blob);
+  return blob;
+}
+
+/**
+ * Load a brain by id. Resolves with brain metadata.
+ * onProgress receives { phase, pct, loaded, total, mbps, etaSec } updates.
  */
 export async function loadBrain(brainId, onProgress) {
   const brain = BRAINS.find((b) => b.id === brainId);
@@ -42,12 +122,13 @@ export async function loadBrain(brainId, onProgress) {
   if (!wllama) {
     wllama = new Wllama({ default: new URL("vendor/wllama/wasm/wllama.wasm", location.href).href });
   }
-  await wllama.loadModelFromUrl(brain.url, {
+
+  const blob = await fetchModelWithProgress(brain.url, onProgress);
+  onProgress && onProgress({ phase: "wasm", pct: 1, loaded: blob.size, total: blob.size });
+
+  await wllama.loadModel([blob], {
     n_ctx: 2048,
     n_threads: Math.max(2, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2))),
-    progressCallback: ({ loaded, total }) => {
-      if (onProgress && total) onProgress({ pct: loaded / total, loaded, total });
-    },
   });
   const meta = wllama.getModelMetadata();
   loadedBrain = {

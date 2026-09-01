@@ -59,24 +59,43 @@ els.btnWake.onclick = async () => {
   els.dlLabel.style.display = "block";
   setStatus("downloading brain", "busy");
   const brain = BRAINS.find((b) => b.id === selectedBrain);
-  els.dlLabel.textContent = `fetching ${brain.label} (${(brain.size / 1e9).toFixed(1)} GB, one time only)`;
+  const t0 = performance.now();
+  const fmt = (s) => (s >= 60 ? `${Math.floor(s / 60)}m${Math.round(s % 60)}s` : `${Math.round(s)}s`);
   try {
-  const loaded = await loadBrain(selectedBrain, ({ pct, loaded: lb, total }) => {
-    els.dlBarInner.style.width = (pct * 100).toFixed(1) + "%";
-    els.dlLabel.textContent = `${brain.label}: ${(pct * 100).toFixed(0)}% (${(lb / 1e6).toFixed(0)} / ${(total / 1e6).toFixed(0)} MB)`;
-  });
+    const loaded = await loadBrain(selectedBrain, (p) => {
+      if (p.phase === "cache") {
+        els.dlBarInner.style.width = "100%";
+        els.dlLabel.textContent = `${brain.label}: already cached, loading from disk...`;
+      } else if (p.phase === "storing") {
+        els.dlBarInner.style.width = "99%";
+        els.dlLabel.textContent = `storing in browser cache for next time...`;
+      } else if (p.phase === "wasm") {
+        els.dlBarInner.style.width = "100%";
+        els.dlLabel.textContent = `compiling + loading brain into wasm (cached for next time)`;
+      } else {
+        els.dlBarInner.style.width = ((p.pct || 0) * 100).toFixed(1) + "%";
+        const bits = [
+          `${brain.label}: ${(p.pct * 100).toFixed(0)}%`,
+          `${(p.loaded / 1e6).toFixed(0)}/${p.total ? (p.total / 1e6).toFixed(0) + " MB" : "?"}`,
+          `${(p.mbps || 0).toFixed(1)} MB/s`,
+        ];
+        if (p.etaSec != null) bits.push(`eta ${fmt(p.etaSec)}`);
+        bits.push(`elapsed ${fmt((performance.now() - t0) / 1000)}`);
+        els.dlLabel.textContent = bits.join("  \u00B7  ");
+      }
+    });
     // warm-up probe (small generation) so first real turn isn't slow
     setStatus("waking brain", "busy");
-    els.dlLabel.textContent = "compiling wasm + warming up (cached after this)";
-    const t0 = performance.now();
+    els.dlLabel.textContent = "warming up (cached after this)";
+    const tw = performance.now();
     await chat([{ role: "user", content: "Say OK." }], { maxTokens: 12, temperature: 0 });
     setStatus("ready", "ready");
-    els.dlLabel.textContent = `brain online in ${((performance.now() - t0) / 1000).toFixed(0)}s`;
+    els.dlLabel.textContent = `brain online in ${fmt((performance.now() - t0) / 1000)} (load ${fmt((performance.now() - tw) / 1000)})`;
     els.who.textContent = loaded.realName || loaded.label;
     startGame();
   } catch (e) {
     console.error(e);
-    els.dlLabel.textContent = "failed: " + (e.message || e);
+    els.dlLabel.textContent = "failed: " + (e.message || e) + " \u2014 reload the page and try again";
     setStatus("error", "");
     els.btnWake.disabled = false;
   }
