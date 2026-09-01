@@ -49,11 +49,21 @@ which word the engine would have played, so you can score the brain yourself.
 | Qwen2.5 0.5B (default) | ~0.4 GB | fastest download, maximum chaos |
 | Qwen2.5 1.5B | ~1.1 GB | slower, pretends to think harder |
 
-Weights are fetched directly from Hugging Face at runtime and cached by the
-browser (second visit is quick). Model identity shown in the UI is read from
-the GGUF metadata; tokens/sec shown is measured live. The answer word stays
-hidden during play (there's a spoiler "peek" button if you want to verify the
-tiles yourself) and is always revealed when the episode ends.
+Weights are fetched directly from Hugging Face at runtime and stored in the
+browser's Cache Storage on first download - the second visit loads from disk
+in seconds (watch for the "cached" marker). If caching failed (private window,
+cleared site data), it re-downloads. Model identity shown in the UI is read
+from the GGUF metadata; tokens/sec shown is measured live. The answer word
+stays hidden during play (there's a spoiler "peek" button if you want to
+verify the tiles yourself) and is always revealed when the episode ends.
+
+## Browser support (read this)
+
+**Use Chrome or Edge.** They are the recommended browsers: smolbrain needs
+SharedArrayBuffer for multi-threaded wasm inference, and the service-worker
+trick that enables it on GitHub Pages is Chromium-first. Other browsers fall
+back to single-threaded inference (2-4x slower) or may not run the model at
+all. Private/incognito windows do not persist the model cache.
 
 ## Honest limitations
 

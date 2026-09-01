@@ -33,18 +33,27 @@ async function getCachedModel(url) {
     if (!("caches" in window)) return null;
     const cache = await caches.open(MODEL_CACHE);
     return await cache.match(url);
-  } catch {
+  } catch (e) {
+    console.info("[smolbrain] cache read unavailable:", e && e.message);
     return null;
   }
 }
 
 async function putCachedModel(url, blob) {
   try {
-    if (!("caches" in window)) return;
+    if (!("caches" in window)) throw new Error("Cache API unavailable");
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
     const cache = await caches.open(MODEL_CACHE);
-    const headers = { "Content-Type": "application/octet-stream", "Content-Length": String(blob.size) };
+    const headers = { "Content-Type": "application/octet-stream" };
     await cache.put(url, new Response(blob, { headers }));
-  } catch {}
+    console.info(`[smolbrain] model cached (${(blob.size / 1e6).toFixed(0)} MB) - next visit loads from disk`);
+    return true;
+  } catch (e) {
+    console.info("[smolbrain] cache write failed (model will re-download next visit):", e && e.message);
+    return false;
+  }
 }
 
 /**
@@ -103,7 +112,8 @@ async function fetchModelWithProgress(url, onProgress) {
 
   const blob = new Blob(parts);
   onProgress && onProgress({ phase: "storing", pct: 0.99, loaded, total: total || loaded });
-  await putCachedModel(url, blob);
+  const cachedOk = await putCachedModel(url, blob);
+  onProgress && onProgress({ phase: cachedOk ? "cached" : "cache-failed", pct: 0.99, loaded, total: total || loaded });
   return blob;
 }
 

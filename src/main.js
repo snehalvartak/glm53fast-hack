@@ -69,6 +69,11 @@ els.btnWake.onclick = async () => {
       } else if (p.phase === "storing") {
         els.dlBarInner.style.width = "99%";
         els.dlLabel.textContent = `storing in browser cache for next time...`;
+      } else if (p.phase === "cached") {
+        els.dlBarInner.style.width = "100%";
+        els.dlLabel.textContent = `cached \u2713 - next visit loads instantly from disk`;
+      } else if (p.phase === "cache-failed") {
+        els.dlLabel.textContent = `(could not cache - it will re-download next visit)`;
       } else if (p.phase === "wasm") {
         els.dlBarInner.style.width = "100%";
         els.dlLabel.textContent = `compiling + loading brain into wasm (cached for next time)`;
