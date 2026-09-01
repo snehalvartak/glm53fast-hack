@@ -89,4 +89,5 @@ to `docs/qa*/`. See `tests/qa.mjs`.
 
 ## License
 
-MIT (code). Model weights are subject to their own licenses on Hugging Face.
+Apache-2.0 (this repo's code). The vendored wllama build keeps its own MIT
+license; model weights are subject to their own licenses on Hugging Face.
