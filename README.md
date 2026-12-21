@@ -99,5 +99,5 @@ to `docs/qa*/`. See `tests/qa.mjs`.
 
 ## License
 
-Apache-2.0 (this repo's code). The vendored wllama build keeps its own MIT
+Original project software is [MITNC-1.0 licensed](LICENSE). MITNC is source-available, not OSI open source. The change does not revoke previously granted rights. The vendored wllama build keeps its own MIT
 license; model weights are subject to their own licenses on Hugging Face.
